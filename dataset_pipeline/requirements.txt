@@ -1,1 +1,1 @@
-﻿# Core pipeline uses only the Python standard library.
+# Core pipeline uses only the Python standard library.

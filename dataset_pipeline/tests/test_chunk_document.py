@@ -61,6 +61,15 @@ class TestChunkDocument(unittest.TestCase):
                 f"Chunk starts mid-word: {chunk[:30]}..."
             )
 
+    def test_merge_never_truncates_text(self):
+        tiny = "## Tiny\n\nShort note."
+        big = "## Big\n\n" + ("Sentence number one is long enough. " * 25).strip()
+        doc = {"doc_id": "d", "title": "T", "text": tiny + "\n\n" + big}
+        chunks = chunk_document(doc, chunk_size=300, overlap=50)
+        joined = " ".join(c["text"] for c in chunks)
+        self.assertIn("Short note.", joined)
+        self.assertGreaterEqual(joined.count("Sentence number one"), 25)
+
 
 if __name__ == "__main__":
     unittest.main()

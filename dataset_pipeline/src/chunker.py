@@ -1,4 +1,4 @@
-﻿import re
+import re
 
 MIN_CHUNK_LENGTH = 50
 
@@ -94,10 +94,15 @@ def chunk_document(document, chunk_size=1000, overlap=150):
         else:
             if carry:
                 combined = f"{carry}\n\n{item['text']}".strip()
-                merged.append({
-                    "heading": carry_heading or item["heading"],
-                    "text": combined[:chunk_size] if len(combined) > chunk_size else combined
-                })
+                if len(combined) <= chunk_size:
+                    merged.append({
+                        "heading": carry_heading or item["heading"],
+                        "text": combined
+                    })
+                else:
+                    # Too big to merge: keep both so no text is cut off.
+                    merged.append({"heading": carry_heading or item["heading"], "text": carry})
+                    merged.append(item)
                 carry = ""
                 carry_heading = ""
             else:
@@ -107,10 +112,10 @@ def chunk_document(document, chunk_size=1000, overlap=150):
         if merged:
             last = merged[-1]
             combined = f"{last['text']}\n\n{carry}".strip()
-            merged[-1] = {
-                "heading": last["heading"],
-                "text": combined[:chunk_size] if len(combined) > chunk_size else combined
-            }
+            if len(combined) <= chunk_size:
+                merged[-1] = {"heading": last["heading"], "text": combined}
+            else:
+                merged.append({"heading": carry_heading, "text": carry})
         else:
             merged.append({"heading": carry_heading, "text": carry})
 

@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 
 from src.chunker import split_into_chunks
 

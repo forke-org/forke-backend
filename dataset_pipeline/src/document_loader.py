@@ -1,12 +1,58 @@
-﻿import re
+import re
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 DOCS_URL = "https://www.forke.space/llms-full.txt"
 
+# Each docs article in llms-full.txt starts with:
+#   ### Title
+#   - URL: https://www.forke.space/docs/<slug>
+#   - Description: ...
+ARTICLE_RE = re.compile(
+    r"^### (?P<title>.+)\n- URL: (?P<url>https?://\S+?/docs/(?P<slug>[\w-]+))\n"
+    r"- Description: (?P<desc>.+)$",
+    re.M,
+)
+
+
+def _clean_article_body(body):
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)             # source comments
+    body = re.sub(r"\n---\s*\nSource:.*", "", body, flags=re.S)    # footer + separators
+    body = re.sub(r"\A\s*>\s.*\n", "", body)                       # repeated description
+    return body.strip()
+
+
+def parse_llms_full(text):
+    """Parse the Forke llms-full.txt format: one document per docs article,
+    with the real page URL as source_url."""
+    matches = list(ARTICLE_RE.finditer(text))
+    end_of_docs = text.find("\n## 4.")
+    if end_of_docs == -1:
+        end_of_docs = len(text)
+
+    documents = []
+    for i, match in enumerate(matches):
+        body_end = matches[i + 1].start() if i + 1 < len(matches) else end_of_docs
+        body = _clean_article_body(text[match.end():body_end])
+        if not body:
+            continue
+        documents.append({
+            "doc_id": match["slug"],
+            "title": match["title"].strip(),
+            "source_url": match["url"],
+            "text": body,
+        })
+    return documents
+
 
 def parse_documentation(text, source_url=DOCS_URL):
     text = text.replace("\r\n", "\n").strip()
+
+    documents = parse_llms_full(text)
+    if documents:
+        return documents
+
+    # Generic Markdown / text files: one document per top-level "# " heading.
     sections = re.split(r"(?m)(?=^# )", text)
     documents = []
     doc_number = 0

@@ -1,4 +1,4 @@
-﻿import json
+import json
 from pathlib import Path
 
 from src.document_loader import load_documents

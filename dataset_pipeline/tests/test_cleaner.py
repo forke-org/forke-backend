@@ -1,4 +1,4 @@
-﻿import unittest
+import unittest
 
 from src.text_cleaner import clean_text, remove_duplicate_documents
 

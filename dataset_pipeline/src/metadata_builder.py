@@ -1,4 +1,4 @@
-﻿from src.text_cleaner import content_hash
+from src.text_cleaner import content_hash
 
 
 def build_chunk_metadata(document, chunk_text, heading, index):

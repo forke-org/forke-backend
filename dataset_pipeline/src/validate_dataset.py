@@ -51,11 +51,20 @@ def validate(data_file=None):
         if not item.get("source_url"):
             warnings.append(f"Chunk {index}: missing source URL")
 
+        text = item.get("text", "")
+        for marker in ("<!--", "\nSource: http", "- URL: http", "- Description: "):
+            if marker in text or text.startswith(marker.lstrip("\n")):
+                errors.append(f"Chunk {index}: leftover page markup ({marker.strip()!r})")
+                break
+
     if len(chunk_ids) != len(set(chunk_ids)):
         errors.append("Duplicate chunk IDs found")
 
     if len(hashes) != len(set(hashes)):
         warnings.append("Duplicate content hashes found")
+
+    if len(dataset) > 1 and len({item.get("source_url") for item in dataset}) == 1:
+        warnings.append("All chunks share one source_url; answers cannot link to a docs page")
 
     jsonl_path = data_file.with_suffix(".jsonl")
 
