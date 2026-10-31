@@ -15,6 +15,12 @@ class TestCleaner(unittest.TestCase):
 
         self.assertEqual(len(remove_duplicate_documents(documents)), 1)
 
+    def test_code_block_indentation_is_kept(self):
+        text = "Before   text\n```python\ndef f():\n    return   1\n```\nAfter"
+        cleaned = clean_text(text)
+        self.assertIn("    return   1", cleaned)
+        self.assertIn("Before text", cleaned)
+
 
 if __name__ == "__main__":
     unittest.main()

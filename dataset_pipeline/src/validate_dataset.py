@@ -4,6 +4,8 @@ import sys
 from pathlib import Path
 from collections import Counter
 
+MAX_TOKENS = 400
+
 _SCRIPT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_FILE = _SCRIPT_DIR / "data" / "processed" / "forke_dataset.json"
 
@@ -23,11 +25,15 @@ def validate(data_file=None):
         "doc_id",
         "title",
         "heading",
+        "heading_path",
+        "breadcrumb",
         "source_url",
         "chunk_index",
         "char_count",
+        "token_count",
         "content_hash",
-        "text"
+        "text",
+        "embedding_text"
     }
 
     errors = []
@@ -45,8 +51,23 @@ def validate(data_file=None):
         if not item.get("text", "").strip():
             errors.append(f"Chunk {index}: empty text")
 
-        if len(item.get("text", "")) > 1000:
-            warnings.append(f"Chunk {index}: exceeds 1000 characters")
+        if item.get("token_count", 0) > MAX_TOKENS:
+            warnings.append(
+                f"Chunk {index}: {item['token_count']} tokens, over {MAX_TOKENS} "
+                "(fine only for one big code block or table kept whole)"
+            )
+
+        text_value = item.get("text", "")
+        fence_lines = [l for l in text_value.split("\n") if l.strip().startswith(("```", "~~~"))]
+        if len(fence_lines) % 2:
+            errors.append(f"Chunk {index}: a code block is cut in half")
+
+        if text_value[:1].islower():
+            warnings.append(f"Chunk {index}: may start in the middle of a sentence")
+
+        breadcrumb = item.get("breadcrumb", "")
+        if breadcrumb and not item.get("embedding_text", "").startswith(breadcrumb):
+            errors.append(f"Chunk {index}: embedding_text does not start with the breadcrumb")
 
         if not item.get("source_url"):
             warnings.append(f"Chunk {index}: missing source URL")
@@ -82,7 +103,9 @@ def validate(data_file=None):
     print("Total chunks:", len(dataset))
     print("Unique chunk IDs:", len(set(chunk_ids)))
     print("Unique content hashes:", len(set(hashes)))
+    tokens = [item.get("token_count", 0) for item in dataset]
     print("Average chunk length:", round(sum(lengths) / len(lengths), 2) if lengths else 0)
+    print("Tokens per chunk (min/avg/max):", min(tokens) if tokens else 0, "/", round(sum(tokens) / len(tokens)) if tokens else 0, "/", max(tokens) if tokens else 0)
     print("Shortest chunk:", min(lengths) if lengths else 0)
     print("Longest chunk:", max(lengths) if lengths else 0)
 

@@ -1,14 +1,18 @@
+import argparse
 import json
+import os
 from pathlib import Path
 
 from src.document_loader import load_documents
 from src.text_cleaner import clean_text, remove_duplicate_documents
-from src.chunker import chunk_document
+from src.chunker import chunk_document, MAX_TOKENS, MIN_TOKENS, OVERLAP_TOKENS
 from src.metadata_builder import build_chunk_metadata
 
 
-def build_dataset(chunk_size=1000, overlap=150):
-    documents = load_documents()
+def build_dataset(documents=None, max_tokens=MAX_TOKENS, min_tokens=MIN_TOKENS,
+                  overlap_tokens=OVERLAP_TOKENS):
+    if documents is None:
+        documents = load_documents()
 
     cleaned_documents = []
     for document in documents:
@@ -22,7 +26,7 @@ def build_dataset(chunk_size=1000, overlap=150):
     dataset = []
 
     for document in cleaned_documents:
-        chunks = chunk_document(document, chunk_size, overlap)
+        chunks = chunk_document(document, max_tokens, min_tokens, overlap_tokens)
 
         for index, chunk in enumerate(chunks, start=1):
             dataset.append(
@@ -30,11 +34,22 @@ def build_dataset(chunk_size=1000, overlap=150):
                     document,
                     chunk["text"],
                     chunk["heading"],
-                    index
+                    index,
+                    chunk["heading_path"],
+                    chunk["breadcrumb"]
                 )
             )
 
     return dataset
+
+
+def write_atomic(path, text):
+    """Write to a temp file first, so a crash never leaves a half-written dataset."""
+    path = Path(path)
+    tmp = path.with_name(path.name + ".tmp")
+    with tmp.open("w", encoding="utf-8") as file:
+        file.write(text)
+    os.replace(tmp, path)
 
 
 def export_dataset(dataset, output_dir="data/processed"):
@@ -44,22 +59,29 @@ def export_dataset(dataset, output_dir="data/processed"):
     json_path = output / "forke_dataset.json"
     jsonl_path = output / "forke_dataset.jsonl"
 
-    with json_path.open("w", encoding="utf-8") as file:
-        json.dump(dataset, file, indent=2, ensure_ascii=False)
-
-    with jsonl_path.open("w", encoding="utf-8") as file:
-        for item in dataset:
-            file.write(json.dumps(item, ensure_ascii=False) + "\n")
+    write_atomic(json_path, json.dumps(dataset, indent=2, ensure_ascii=False))
+    write_atomic(jsonl_path, "".join(
+        json.dumps(item, ensure_ascii=False) + "\n" for item in dataset
+    ))
 
     return json_path, jsonl_path
 
 
 def main():
-    dataset = build_dataset()
+    parser = argparse.ArgumentParser(description="Build the Forke RAG dataset")
+    parser.add_argument("--max-tokens", type=int, default=MAX_TOKENS)
+    parser.add_argument("--min-tokens", type=int, default=MIN_TOKENS)
+    args = parser.parse_args()
+
+    dataset = build_dataset(max_tokens=args.max_tokens, min_tokens=args.min_tokens)
     json_path, jsonl_path = export_dataset(dataset)
 
+    tokens = [item["token_count"] for item in dataset]
     print("\nDataset creation completed.")
     print(f"Chunks created: {len(dataset)}")
+    if tokens:
+        print(f"Tokens per chunk (estimate): min {min(tokens)}, "
+              f"avg {sum(tokens) // len(tokens)}, max {max(tokens)}")
     print(f"JSON output: {json_path}")
     print(f"JSONL output: {jsonl_path}")
 

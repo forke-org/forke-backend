@@ -15,9 +15,9 @@ class TestMetadataBuilder(unittest.TestCase):
     def test_all_fields_present(self):
         meta = build_chunk_metadata(self.document, "chunk text", "Heading", 1)
         expected_keys = {
-            "chunk_id", "doc_id", "title", "heading",
-            "source_url", "chunk_index", "char_count",
-            "content_hash", "text"
+            "chunk_id", "doc_id", "title", "heading", "heading_path",
+            "breadcrumb", "source_url", "chunk_index", "char_count",
+            "token_count", "content_hash", "text", "embedding_text"
         }
         self.assertEqual(set(meta.keys()), expected_keys)
 
@@ -48,6 +48,26 @@ class TestMetadataBuilder(unittest.TestCase):
         self.assertEqual(meta["source_url"], "https://example.com/docs")
         self.assertEqual(meta["heading"], "My Heading")
         self.assertEqual(meta["chunk_index"], 3)
+
+    def test_embedding_text_starts_with_the_breadcrumb(self):
+        meta = build_chunk_metadata(
+            self.document, "Refunds take 48 hours.", "Time limits", 1,
+            heading_path=["Refunds", "Time limits"]
+        )
+        self.assertEqual(meta["breadcrumb"], "Test Title > Refunds > Time limits")
+        self.assertEqual(meta["heading_path"], ["Refunds", "Time limits"])
+        self.assertTrue(meta["embedding_text"].startswith(meta["breadcrumb"]))
+        self.assertTrue(meta["embedding_text"].endswith("Refunds take 48 hours."))
+        self.assertEqual(meta["text"], "Refunds take 48 hours.")
+
+    def test_token_count_is_for_the_embedded_text(self):
+        meta = build_chunk_metadata(self.document, "Some words here.", "H", 1, heading_path=["H"])
+        self.assertGreater(meta["token_count"], 3)
+
+    def test_hash_changes_when_only_the_heading_changes(self):
+        a = build_chunk_metadata(self.document, "same text", "H", 1, heading_path=["Old name"])
+        b = build_chunk_metadata(self.document, "same text", "H", 1, heading_path=["New name"])
+        self.assertNotEqual(a["content_hash"], b["content_hash"])
 
 
 if __name__ == "__main__":

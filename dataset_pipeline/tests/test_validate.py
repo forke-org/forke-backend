@@ -26,11 +26,15 @@ class TestValidateDataset(unittest.TestCase):
             "doc_id": "doc-0001",
             "title": "Test",
             "heading": "Heading",
+            "heading_path": ["Heading"],
+            "breadcrumb": "Test > Heading",
             "source_url": "https://example.com",
             "chunk_index": 1,
             "char_count": len(text),
+            "token_count": 10,
             "content_hash": "abc123",
-            "text": text
+            "text": text,
+            "embedding_text": "Test > Heading\n\n" + text
         }
 
     def test_valid_dataset_passes(self):
@@ -61,6 +65,27 @@ class TestValidateDataset(unittest.TestCase):
 
     def test_missing_file_fails(self):
         self.assertFalse(validate("nonexistent_file.json"))
+
+    def test_leftover_page_markup_fails(self):
+        record = self._make_valid_record(text="Real text.\n<!-- Source: https://x -->")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(validate(self._write_dataset([record], tmp)))
+
+    def test_cut_code_block_fails(self):
+        record = self._make_valid_record(text="Run this:\n```\nnpm install")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(validate(self._write_dataset([record], tmp)))
+
+    def test_whole_code_block_passes(self):
+        record = self._make_valid_record(text="Run this:\n```\nnpm install\n```")
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertTrue(validate(self._write_dataset([record], tmp)))
+
+    def test_embedding_text_must_start_with_breadcrumb(self):
+        record = self._make_valid_record()
+        record["embedding_text"] = "Something else\n\nValid content here."
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertFalse(validate(self._write_dataset([record], tmp)))
 
 
 if __name__ == "__main__":

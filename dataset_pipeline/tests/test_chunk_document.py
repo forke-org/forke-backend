@@ -1,6 +1,11 @@
 import unittest
 
-from src.chunker import chunk_document, split_into_chunks, MIN_CHUNK_LENGTH
+from src.chunker import chunk_document
+from src.tokenizer import count_tokens
+
+PARA = ("This paragraph has enough words in it to be a real piece of documentation "
+        "and to stay clear of the minimum chunk size. It keeps going with a second sentence. "
+        "A third sentence makes sure the section is clearly larger than the merge limit.")
 
 
 class TestChunkDocument(unittest.TestCase):
@@ -8,67 +13,85 @@ class TestChunkDocument(unittest.TestCase):
         doc = {
             "doc_id": "doc-0001",
             "title": "Test Doc",
-            "text": (
-                "# Main Title\n\n"
-                "This is the intro paragraph with enough content to exceed the minimum "
-                "chunk length threshold so it is not merged into the next section.\n\n"
-                "## Section A\n\n"
-                "Content for section A with enough words to be meaningful and pass the "
-                "minimum chunk length filter.\n\n"
-                "## Section B\n\n"
-                "Content for section B also long enough to be considered a real chunk "
-                "by the pipeline."
-            )
+            "text": f"# Main Title\n\n{PARA}\n\n## Section A\n\n{PARA}\n\n## Section B\n\n{PARA}"
         }
-        chunks = chunk_document(doc)
-        headings = [c["heading"] for c in chunks]
+        headings = [c["heading"] for c in chunk_document(doc)]
         self.assertIn("Section A", headings)
         self.assertIn("Section B", headings)
 
-    def test_short_heading_only_merged(self):
-        """A section with just a heading and no real content should be merged."""
+    def test_short_heading_only_section_is_merged(self):
         doc = {
             "doc_id": "doc-0001",
             "title": "Test",
-            "text": "## Short\n\n## Full Section\n\nThis section has plenty of content to stand on its own and exceed the minimum chunk length threshold."
+            "text": f"## Short\n\n## Full Section\n\n{PARA}"
         }
         chunks = chunk_document(doc)
-        # The bare "## Short" heading should be merged, not standalone
-        standalone_short = [
-            c for c in chunks
-            if c["text"].strip() == "## Short"
-        ]
-        self.assertEqual(len(standalone_short), 0)
+        self.assertEqual(len(chunks), 1)
+        self.assertNotEqual(chunks[0]["text"].strip(), "## Short")
 
-    def test_no_headings_uses_title(self):
+    def test_tiny_section_is_merged_into_next_and_nothing_is_lost(self):
         doc = {
-            "doc_id": "doc-0001",
-            "title": "Fallback Title",
-            "text": "Just a paragraph without any markdown headings but with enough content to be a real chunk."
+            "doc_id": "d", "title": "T",
+            "text": f"## Tiny\n\nShort note.\n\n## Big\n\n{PARA}"
         }
         chunks = chunk_document(doc)
-        self.assertTrue(len(chunks) >= 1)
-        self.assertEqual(chunks[0]["heading"], "Fallback Title")
-
-    def test_overlap_does_not_cut_mid_word(self):
-        # Create text that will trigger the overlap truncation path
-        long_para = "word " * 250  # 1250 chars
-        chunks = split_into_chunks(long_para.strip(), chunk_size=500, overlap=100)
-        for chunk in chunks:
-            # No chunk should start with a partial word (lowercase after truncation)
-            self.assertFalse(
-                chunk[0:1].islower() and not chunk.startswith("word"),
-                f"Chunk starts mid-word: {chunk[:30]}..."
-            )
-
-    def test_merge_never_truncates_text(self):
-        tiny = "## Tiny\n\nShort note."
-        big = "## Big\n\n" + ("Sentence number one is long enough. " * 25).strip()
-        doc = {"doc_id": "d", "title": "T", "text": tiny + "\n\n" + big}
-        chunks = chunk_document(doc, chunk_size=300, overlap=50)
         joined = " ".join(c["text"] for c in chunks)
         self.assertIn("Short note.", joined)
-        self.assertGreaterEqual(joined.count("Sentence number one"), 25)
+        self.assertIn("second sentence", joined)
+        self.assertEqual(len(chunks), 1)
+        self.assertIn("Tiny", chunks[0]["breadcrumb"])
+        self.assertIn("Big", chunks[0]["breadcrumb"])
+
+    def test_no_headings_uses_title(self):
+        doc = {"doc_id": "doc-0001", "title": "Fallback Title", "text": PARA}
+        chunks = chunk_document(doc)
+        self.assertEqual(chunks[0]["heading"], "Fallback Title")
+        self.assertEqual(chunks[0]["breadcrumb"], "Fallback Title")
+        self.assertEqual(chunks[0]["heading_path"], [])
+
+
+class TestBreadcrumbs(unittest.TestCase):
+    def test_full_heading_path(self):
+        doc = {
+            "doc_id": "escrow", "title": "Escrow",
+            "text": f"# Escrow\n\n## Refunds\n\n### Time limits\n\n{PARA}"
+        }
+        chunk = chunk_document(doc)[0]
+        self.assertEqual(chunk["heading_path"], ["Refunds", "Time limits"])
+        self.assertEqual(chunk["breadcrumb"], "Escrow > Refunds > Time limits")
+        self.assertEqual(chunk["heading"], "Time limits")
+
+    def test_path_resets_for_the_next_section(self):
+        doc = {
+            "doc_id": "d", "title": "Doc",
+            "text": f"## A\n\n### A1\n\n{PARA}\n\n## B\n\n{PARA}"
+        }
+        paths = [c["heading_path"] for c in chunk_document(doc)]
+        self.assertEqual(paths, [["A", "A1"], ["B"]])
+
+    def test_heading_inside_code_does_not_change_the_path(self):
+        doc = {
+            "doc_id": "d", "title": "Doc",
+            "text": f"## Setup\n\n{PARA}\n\n```\n## not a heading\n```"
+        }
+        for chunk in chunk_document(doc):
+            self.assertEqual(chunk["heading_path"], ["Setup"])
+
+    def test_token_count_includes_the_breadcrumb_and_stays_under_the_limit(self):
+        long_text = " ".join(f"Sentence {n} says something useful about the docs." for n in range(200))
+        doc = {"doc_id": "d", "title": "A Rather Long Document Title", "text": f"## Part one\n\n{long_text}"}
+        chunks = chunk_document(doc, max_tokens=120)
+        self.assertGreater(len(chunks), 2)
+        for chunk in chunks:
+            self.assertLessEqual(chunk["token_count"], 120)
+            full = f"{chunk['breadcrumb']}\n\n{chunk['text']}"
+            self.assertEqual(chunk["token_count"], count_tokens(full))
+
+    def test_long_section_chunks_keep_the_same_breadcrumb(self):
+        long_text = " ".join(f"Sentence {n} says something useful about the docs." for n in range(200))
+        doc = {"doc_id": "d", "title": "Doc", "text": f"## Part one\n\n{long_text}"}
+        crumbs = {c["breadcrumb"] for c in chunk_document(doc, max_tokens=120)}
+        self.assertEqual(crumbs, {"Doc > Part one"})
 
 
 if __name__ == "__main__":
