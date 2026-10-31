@@ -1,9 +1,16 @@
+import re
+
 from src.md_blocks import parse_blocks, split_sentences, split_table
 from src.tokenizer import count_tokens
 
 MAX_TOKENS = 400       # upper limit for one chunk (breadcrumb included)
 MIN_TOKENS = 40        # sections smaller than this are merged with the next one
 OVERLAP_TOKENS = 60    # the last sentence is repeated in the next chunk if it is this short
+
+
+def slugify(text, limit=60):
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug[:limit].strip("-")
 
 
 def _section_text(section):
@@ -159,7 +166,7 @@ def split_text_into_chunks(text, max_tokens=MAX_TOKENS, overlap_tokens=OVERLAP_T
 # --------------------------------------------------------------------------
 def chunk_document(document, max_tokens=MAX_TOKENS, min_tokens=MIN_TOKENS,
                    overlap_tokens=OVERLAP_TOKENS):
-    """Returns a list of {heading, heading_path, breadcrumb, text, token_count}.
+    """Returns a list of {key, heading, heading_path, breadcrumb, text, token_count}.
     max_tokens is the limit for breadcrumb + text together, because that is what is embedded."""
     if max_tokens <= 0:
         raise ValueError("max_tokens must be positive")
@@ -168,6 +175,7 @@ def chunk_document(document, max_tokens=MAX_TOKENS, min_tokens=MIN_TOKENS,
     sections = merge_small_sections(sections, min_tokens, max_tokens)
 
     results = []
+    seen_keys = {}
     for section in sections:
         path = section["path"]
         breadcrumb = " > ".join([p for p in [title] + path if p])
@@ -178,7 +186,13 @@ def chunk_document(document, max_tokens=MAX_TOKENS, min_tokens=MIN_TOKENS,
         for chunk_units in pack_units(units, budget, overlap_tokens):
             text = _join_units(chunk_units).strip()
             if text:
+                # The key comes from the heading path, so it does not change when a
+                # section is added or removed somewhere else in the page.
+                base_key = slugify(" ".join(path)) or "intro"
+                seen_keys[base_key] = seen_keys.get(base_key, 0) + 1
+                key = base_key if seen_keys[base_key] == 1 else f"{base_key}-{seen_keys[base_key]}"
                 results.append({
+                    "key": key,
                     "heading": path[-1] if path else title,
                     "heading_path": list(path),
                     "breadcrumb": breadcrumb,

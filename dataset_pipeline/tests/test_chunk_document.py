@@ -94,5 +94,33 @@ class TestBreadcrumbs(unittest.TestCase):
         self.assertEqual(crumbs, {"Doc > Part one"})
 
 
+class TestChunkKeys(unittest.TestCase):
+    def test_keys_come_from_the_heading_path(self):
+        doc = {"doc_id": "d", "title": "Doc",
+               "text": f"## Soft reservation\n\n{PARA}\n\n## Task lifecycle\n\n{PARA}"}
+        self.assertEqual([c["key"] for c in chunk_document(doc)], ["soft-reservation", "task-lifecycle"])
+
+    def test_a_new_section_does_not_change_the_other_keys(self):
+        before = {"doc_id": "d", "title": "Doc", "text": f"## One\n\n{PARA}\n\n## Three\n\n{PARA}"}
+        after = {"doc_id": "d", "title": "Doc",
+                 "text": f"## One\n\n{PARA}\n\n## Two\n\n{PARA}\n\n## Three\n\n{PARA}"}
+        keys_before = [c["key"] for c in chunk_document(before)]
+        keys_after = [c["key"] for c in chunk_document(after)]
+        for key in keys_before:
+            self.assertIn(key, keys_after)
+
+    def test_repeated_headings_and_split_sections_get_unique_keys(self):
+        long_text = " ".join(f"Sentence {n} says something useful about the docs." for n in range(120))
+        doc = {"doc_id": "d", "title": "Doc",
+               "text": f"## Same\n\n{long_text}\n\n## Same\n\n{PARA}"}
+        keys = [c["key"] for c in chunk_document(doc, max_tokens=120)]
+        self.assertEqual(len(keys), len(set(keys)))
+        self.assertEqual(keys[0], "same")
+
+    def test_intro_key(self):
+        doc = {"doc_id": "d", "title": "Doc", "text": PARA}
+        self.assertEqual(chunk_document(doc)[0]["key"], "intro")
+
+
 if __name__ == "__main__":
     unittest.main()

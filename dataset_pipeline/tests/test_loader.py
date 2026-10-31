@@ -35,3 +35,64 @@ class TestDocumentLoader(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFetchRetry(unittest.TestCase):
+    class _Resp:
+        headers = {"ETag": "e1", "Last-Modified": "lm"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"hello"
+
+    class _Opener:
+        def __init__(self, steps):
+            self.steps, self.calls = list(steps), 0
+
+        def open(self, request, timeout=30):
+            self.calls += 1
+            step = self.steps.pop(0)
+            if isinstance(step, Exception):
+                raise step
+            return step
+
+    def _err(self, code):
+        from urllib.error import HTTPError
+        return HTTPError("http://x", code, "err", {}, None)
+
+    def test_retries_then_succeeds(self):
+        from urllib.error import URLError
+        from src.document_loader import fetch_conditional
+        waits = []
+        opener = self._Opener([URLError("down"), self._err(503), self._Resp()])
+        result = fetch_conditional(opener=opener, sleep=waits.append)
+        self.assertEqual(result["status"], 200)
+        self.assertEqual(opener.calls, 3)
+        self.assertEqual(waits, [2.0, 4.0])
+
+    def test_gives_up_after_retries(self):
+        from urllib.error import URLError
+        from src.document_loader import fetch_conditional
+        opener = self._Opener([URLError("down")] * 4)
+        with self.assertRaises(URLError):
+            fetch_conditional(opener=opener, sleep=lambda s: None)
+        self.assertEqual(opener.calls, 4)
+
+    def test_404_is_not_retried(self):
+        from urllib.error import HTTPError
+        from src.document_loader import fetch_conditional
+        opener = self._Opener([self._err(404)])
+        with self.assertRaises(HTTPError):
+            fetch_conditional(opener=opener, sleep=lambda s: None)
+        self.assertEqual(opener.calls, 1)
+
+    def test_304_returns_at_once(self):
+        from src.document_loader import fetch_conditional
+        opener = self._Opener([self._err(304)])
+        self.assertEqual(fetch_conditional(opener=opener)["status"], 304)
+        self.assertEqual(opener.calls, 1)

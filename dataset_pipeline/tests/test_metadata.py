@@ -17,7 +17,7 @@ class TestMetadataBuilder(unittest.TestCase):
         expected_keys = {
             "chunk_id", "doc_id", "title", "heading", "heading_path",
             "breadcrumb", "source_url", "chunk_index", "char_count",
-            "token_count", "content_hash", "text", "embedding_text"
+            "token_count", "content_hash", "text", "embedding_text", "links"
         }
         self.assertEqual(set(meta.keys()), expected_keys)
 
@@ -68,6 +68,15 @@ class TestMetadataBuilder(unittest.TestCase):
         a = build_chunk_metadata(self.document, "same text", "H", 1, heading_path=["Old name"])
         b = build_chunk_metadata(self.document, "same text", "H", 1, heading_path=["New name"])
         self.assertNotEqual(a["content_hash"], b["content_hash"])
+
+    def test_chunk_key_gives_a_stable_readable_id(self):
+        meta = build_chunk_metadata(self.document, "text", "H", 7, chunk_key="soft-reservation")
+        self.assertEqual(meta["chunk_id"], "doc-0001#soft-reservation")
+        self.assertEqual(meta["chunk_index"], 7)
+
+    def test_links_are_stored(self):
+        meta = build_chunk_metadata(self.document, "text", "H", 1, links=["https://a.example/x"])
+        self.assertEqual(meta["links"], ["https://a.example/x"])
 
 
 if __name__ == "__main__":

@@ -1,10 +1,16 @@
 import json
+import os
 import tempfile
+import threading
+import time
 import unittest
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from src.document_loader import parse_documentation
-from src.sync_docs import diff_datasets, run_sync, EXIT_OK, EXIT_FETCH_FAILED, EXIT_SAFETY_STOP
+from src.document_loader import fetch_conditional, parse_documentation
+from src.sync_docs import (diff_datasets, run_sync, sync_lock, SyncLocked, EXIT_OK,
+                           EXIT_FETCH_FAILED, EXIT_SAFETY_STOP, EXIT_LOCKED)
 
 SENT = "This sentence explains one rule of the platform in plain words for the reader. "
 
@@ -175,6 +181,148 @@ class TestDiffDatasets(unittest.TestCase):
         diff = diff_datasets(old, new)
         for op in diff["ops"]:
             self.assertFalse(op["needs_embedding"])
+
+
+class FakeSite:
+    """Stands in for the docs site: remembers what it was asked and can answer 304."""
+
+    def __init__(self, text, etag='"v1"'):
+        self.text, self.etag, self.calls = text, etag, []
+
+    def __call__(self, etag=None, last_modified=None):
+        self.calls.append(etag)
+        if etag and etag == self.etag:
+            return {"status": 304}
+        return {"status": 200, "text": self.text, "etag": self.etag, "last_modified": None}
+
+
+class TestConditionalSync(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_second_run_uses_the_etag_and_does_nothing(self):
+        site = FakeSite(BASE)
+        run_sync(self.out, fetcher=site)
+        code, summary = run_sync(self.out, fetcher=site)
+        self.assertEqual(code, EXIT_OK)
+        self.assertTrue(summary["not_modified"])
+        self.assertEqual(site.calls, [None, '"v1"'])
+
+    def test_changed_docs_are_picked_up_after_a_new_etag(self):
+        site = FakeSite(BASE)
+        run_sync(self.out, fetcher=site)
+        site.text = BASE.replace("rule of the platform", "NEW rule of the platform", 1)
+        site.etag = '"v2"'
+        code, summary = run_sync(self.out, fetcher=site)
+        self.assertEqual(code, EXIT_OK)
+        self.assertGreaterEqual(summary["changed"], 1)
+        self.assertNotIn("not_modified", summary)
+
+    def test_same_content_without_etag_is_skipped_by_hash(self):
+        site = FakeSite(BASE, etag=None)
+        run_sync(self.out, fetcher=site)
+        code, summary = run_sync(self.out, fetcher=site)
+        self.assertTrue(summary["not_modified"])
+
+    def test_304_without_a_saved_dataset_fetches_again(self):
+        site = FakeSite(BASE)
+        run_sync(self.out, fetcher=site)
+        os.remove(Path(self.out) / "forke_dataset.json")
+        code, summary = run_sync(self.out, fetcher=site)
+        self.assertEqual(code, EXIT_OK)
+        self.assertEqual(summary["added"], summary["total_chunks"])
+
+    def test_empty_download_is_a_failure(self):
+        site = FakeSite("not the docs at all")
+        code, summary = run_sync(self.out, fetcher=site)
+        self.assertEqual(code, EXIT_FETCH_FAILED)
+
+
+class TestLockAndLog(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_second_sync_is_refused_while_the_first_runs(self):
+        with sync_lock(self.out):
+            code, summary = run_sync(self.out, loader=loader_for(BASE))
+            self.assertEqual(code, EXIT_LOCKED)
+            self.assertFalse((self.out / "forke_dataset.json").exists())
+        code, _ = run_sync(self.out, loader=loader_for(BASE))      # lock is released afterwards
+        self.assertEqual(code, EXIT_OK)
+
+    def test_lock_is_released_after_an_error(self):
+        def broken():
+            raise OSError("offline")
+        run_sync(self.out, loader=broken)
+        self.assertFalse((self.out / ".sync.lock").exists())
+
+    def test_old_lock_from_a_crash_is_replaced(self):
+        lock = self.out / ".sync.lock"
+        lock.write_text("123")
+        old = time.time() - 7200
+        os.utime(lock, (old, old))
+        with sync_lock(self.out):
+            pass
+
+    def test_every_run_adds_one_log_line(self):
+        run_sync(self.out, loader=loader_for(BASE))
+        run_sync(self.out, loader=loader_for(BASE))
+        lines = [json.loads(l) for l in (self.out / "sync.log").read_text().splitlines()]
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(lines[0]["exit_code"], 0)
+        self.assertEqual(lines[0]["added"], lines[0]["total_chunks"])
+        self.assertEqual(lines[1]["added"], 0)
+
+    def test_dry_run_does_not_log_or_lock(self):
+        run_sync(self.out, loader=loader_for(BASE), dry_run=True)
+        self.assertFalse((self.out / "sync.log").exists())
+        self.assertFalse((self.out / ".sync.lock").exists())
+
+
+class _Site(BaseHTTPRequestHandler):
+    def do_GET(self):
+        type(self).requests.append(self.headers.get("If-None-Match"))
+        if self.headers.get("If-None-Match") == '"abc"':
+            self.send_response(304)
+            self.end_headers()
+            return
+        body = b"hello docs"
+        self.send_response(200)
+        self.send_header("ETag", '"abc"')
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+class TestFetchConditional(unittest.TestCase):
+    def test_etag_round_trip_against_a_local_server(self):
+        handler = type("H", (_Site,), {"requests": []})
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            url = f"http://127.0.0.1:{server.server_address[1]}/"
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            first = fetch_conditional(url, opener=opener)
+            self.assertEqual(first["status"], 200)
+            self.assertEqual(first["text"], "hello docs")
+            self.assertEqual(first["etag"], '"abc"')
+            second = fetch_conditional(url, etag=first["etag"], opener=opener)
+            self.assertEqual(second, {"status": 304})
+            self.assertEqual(handler.requests, [None, '"abc"'])
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":

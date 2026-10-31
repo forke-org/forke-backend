@@ -7,6 +7,7 @@ from src.document_loader import load_documents
 from src.text_cleaner import clean_text, remove_duplicate_documents
 from src.chunker import chunk_document, MAX_TOKENS, MIN_TOKENS, OVERLAP_TOKENS
 from src.metadata_builder import build_chunk_metadata
+from src.link_utils import base_url_for, extract_links
 
 
 def build_dataset(documents=None, max_tokens=MAX_TOKENS, min_tokens=MIN_TOKENS,
@@ -27,6 +28,7 @@ def build_dataset(documents=None, max_tokens=MAX_TOKENS, min_tokens=MIN_TOKENS,
 
     for document in cleaned_documents:
         chunks = chunk_document(document, max_tokens, min_tokens, overlap_tokens)
+        base_url = base_url_for(document.get("source_url", ""))
 
         for index, chunk in enumerate(chunks, start=1):
             dataset.append(
@@ -36,7 +38,9 @@ def build_dataset(documents=None, max_tokens=MAX_TOKENS, min_tokens=MIN_TOKENS,
                     chunk["heading"],
                     index,
                     chunk["heading_path"],
-                    chunk["breadcrumb"]
+                    chunk["breadcrumb"],
+                    chunk_key=chunk["key"],
+                    links=extract_links(chunk["text"], base_url)
                 )
             )
 

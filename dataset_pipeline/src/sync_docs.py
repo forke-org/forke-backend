@@ -5,32 +5,73 @@ Run it on a schedule (see the README):
     python -m src.sync_docs
 
 What it does:
-  1. downloads the live docs (never falls back to old local files, because that
-     would look like "everything was deleted")
+  1. asks the docs site for the file, but only downloads it if it changed (ETag /
+     Last-Modified). It never falls back to old local files, because that would
+     look like "everything was deleted"
   2. rebuilds the dataset and compares it with the last exported one, using
      chunk_id (which chunk) and content_hash (did its content change)
   3. writes a list of operations for the vector store:
         delete  -> the chunk no longer exists (would become a zombie otherwise)
         upsert  -> a new or changed chunk (needs_embedding tells if it must be
                    embedded again or only its metadata changed)
-  4. saves the new dataset
+  4. saves the new dataset and appends one line to sync.log
 
 The operations are idempotent (applying them twice is safe). Every run that finds
 changes writes its own file in data/processed/changes/, so an embedding job that
-failed can be re-run later without losing anything.
+failed can be re-run later without losing anything. A lock file stops two syncs
+from running at the same time.
 """
 import argparse
 import json
+import os
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from src.dataset_exporter import build_dataset, export_dataset, write_atomic
-from src.document_loader import load_from_url, parse_documentation
+from src.document_loader import fetch_conditional, parse_llms_full
+from src.text_cleaner import content_hash
 
 EXIT_OK = 0
 EXIT_FETCH_FAILED = 2
 EXIT_SAFETY_STOP = 3
+EXIT_LOCKED = 4
+LOCK_STALE_SECONDS = 3600
+
+
+class SyncLocked(Exception):
+    pass
+
+
+@contextmanager
+def sync_lock(out):
+    """Only one sync at a time. A lock older than an hour is treated as left over from a crash."""
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / ".sync.lock"
+    if path.exists() and time.time() - path.stat().st_mtime > LOCK_STALE_SECONDS:
+        path.unlink()
+    try:
+        fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        raise SyncLocked()
+    os.write(fd, str(os.getpid()).encode())
+    os.close(fd)
+    try:
+        yield
+    finally:
+        try:
+            path.unlink()
+        except OSError:
+            pass
+
+
+def load_json(path, default):
+    try:
+        with open(path, encoding="utf-8") as file:
+            return json.load(file)
+    except (OSError, ValueError):
+        return default
 
 
 def load_previous(path):
@@ -85,22 +126,67 @@ def diff_datasets(old, new):
     }
 
 
-def default_loader():
-    return parse_documentation(load_from_url())
+def _log(out, code, summary):
+    """One JSON line per run, so you can see later what the cron job did."""
+    line = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "exit_code": code}
+    for key in ("added", "changed", "removed", "metadata_only", "unchanged", "total_chunks",
+                "not_modified", "error"):
+        if key in summary:
+            line[key] = summary[key]
+    try:
+        with (out / "sync.log").open("a", encoding="utf-8") as file:
+            file.write(json.dumps(line) + "\n")
+    except OSError:
+        pass
 
 
-def run_sync(out_dir="data/processed", loader=default_loader, dry_run=False,
+def run_sync(out_dir="data/processed", loader=None, fetcher=fetch_conditional, dry_run=False,
              force=False, max_delete_ratio=0.5):
-    """Returns (exit_code, summary). `loader` returns the list of documents."""
+    """Returns (exit_code, summary).
+    loader  -> a function that returns the documents directly (used by tests)
+    fetcher -> the conditional download, replaceable for tests"""
     out = Path(out_dir)
+    if dry_run:
+        return _run(out, loader, fetcher, dry_run, force, max_delete_ratio)
+    try:
+        with sync_lock(out):
+            code, summary = _run(out, loader, fetcher, dry_run, force, max_delete_ratio)
+    except SyncLocked:
+        return EXIT_LOCKED, {"error": "another sync is already running (lock file in the output folder)"}
+    _log(out, code, summary)
+    return code, summary
+
+
+def _run(out, loader, fetcher, dry_run, force, max_delete_ratio):
+    state_path = out / ".sync_state.json"
+    state = load_json(state_path, {})
+    old = load_previous(out / "forke_dataset.json")
+    new_state = None
 
     try:
-        documents = loader()
+        if loader is not None:
+            documents = loader()
+        else:
+            response = fetcher(etag=state.get("etag"), last_modified=state.get("last_modified"))
+            if response["status"] == 304:
+                if old:
+                    return EXIT_OK, _unchanged_summary(old, dry_run)
+                response = fetcher(etag=None, last_modified=None)   # nothing saved yet: get the file
+            text = response["text"]
+            docs_hash = content_hash(text)
+            if old and docs_hash == state.get("docs_hash"):
+                return EXIT_OK, _unchanged_summary(old, dry_run)
+            # only the real Forke docs format is accepted, so an error page that
+            # still answers "200 OK" is never ingested as documentation
+            documents = parse_llms_full(text.replace("\r\n", "\n"))
+            if not documents:
+                raise ValueError("the downloaded file does not look like the Forke docs")
+            new_state = {"etag": response.get("etag"), "last_modified": response.get("last_modified"),
+                         "docs_hash": docs_hash}
     except Exception as error:
         return EXIT_FETCH_FAILED, {"error": f"could not load the docs ({error}); nothing changed"}
 
     new = build_dataset(documents)
-    old = load_previous(out / "forke_dataset.json")
 
     if not new:
         return EXIT_SAFETY_STOP, {"error": "the new dataset is empty; nothing changed"}
@@ -138,8 +224,16 @@ def run_sync(out_dir="data/processed", loader=default_loader, dry_run=False,
 
     if not dry_run and (diff["ops"] or not old):
         export_dataset(new, out)
+    if not dry_run and new_state:
+        write_atomic(state_path, json.dumps(new_state))
 
     return EXIT_OK, summary
+
+
+def _unchanged_summary(old, dry_run):
+    return {"added": 0, "removed": 0, "changed": 0, "metadata_only": 0, "unchanged": len(old),
+            "docs_added": [], "docs_removed": [], "operations": 0, "dry_run": dry_run,
+            "total_chunks": len(old), "not_modified": True}
 
 
 def main(argv=None):
@@ -157,6 +251,8 @@ def main(argv=None):
         return code
 
     print("Sync finished" + (" (dry run)" if args.dry_run else ""))
+    if summary.get("not_modified"):
+        print("  docs not modified since the last check")
     print(f"  total chunks : {summary['total_chunks']}")
     print(f"  added        : {summary['added']}")
     print(f"  changed      : {summary['changed']}")

@@ -49,7 +49,7 @@ Each chunk includes:
 
 | field | meaning |
 | --- | --- |
-| chunk_id | `<doc_id>-chunk-<n>` |
+| chunk_id | `<doc_id>#<heading-key>`, for example `claiming-a-task#soft-reservation`. It stays the same when other sections of the page change. |
 | doc_id | page slug, for example `claiming-a-task` |
 | title | page title |
 | heading | the closest heading |
@@ -62,6 +62,7 @@ Each chunk includes:
 | content_hash | sha256 of `embedding_text` |
 | text | the chunk itself (show this to the LLM and to the user) |
 | embedding_text | breadcrumb + text (send this to the embedding model) |
+| links | absolute URLs of every link in the chunk, for example `https://www.forke.space/docs/review-pipeline` |
 
 Token counts are an estimate (no extra packages needed). For exact OpenAI-style
 counts install `tiktoken` and set `FORKE_TOKENIZER=tiktoken`. The embedding model
@@ -72,9 +73,10 @@ has its own tokenizer, so keep some room below its limit.
     python -m src.sync_docs              # download, compare, write changes
     python -m src.sync_docs --dry-run    # show what would change, write nothing
 
-It compares the new chunks with the last export using `chunk_id` and
-`content_hash`, and writes `data/processed/changes/<time>-<n>.jsonl` with one
-operation per line:
+It asks the docs site for the file with the saved ETag, so nothing is downloaded
+when the docs did not change. If they did, it compares the new chunks with the
+last export using `chunk_id` and `content_hash`, and writes
+`data/processed/changes/<time>-<n>.jsonl` with one operation per line:
 
     {"op": "delete", "chunk_id": "...", "doc_id": "..."}
     {"op": "upsert", "chunk_id": "...", "needs_embedding": true, "record": {...}}
@@ -83,14 +85,33 @@ operation per line:
 - `upsert` adds or updates a chunk. `needs_embedding: false` means the text is
   unchanged, so only the stored metadata must be updated.
 - Deletes come first, and applying an operation twice is safe.
-- The sync stops (exit code 3, nothing changed) if more than 50% of the chunks
-  would be deleted, because the download may be broken. `--force` overrides it.
-- If the docs cannot be downloaded it stops with exit code 2 and changes nothing.
+- Every run adds one line to `data/processed/sync.log`.
+- A lock file stops two syncs from running at the same time (exit code 4).
+- If the docs cannot be downloaded, or the file is not in the Forke docs format,
+  it stops with exit code 2 and changes nothing.
+- It stops with exit code 3 if more than 50% of the chunks would be deleted,
+  because the download may be broken. `--force` overrides it.
 
 Run it on a schedule, for example every hour with cron:
 
     0 * * * * cd /path/to/dataset_pipeline && python -m src.sync_docs >> sync.log 2>&1
 
+## Checking how well the chunks can be found
+
+    python -m src.eval_retrieval                      # current settings
+    python -m src.eval_retrieval --compare            # several --min-tokens values
+    python -m src.eval_retrieval --questions q.json   # add the team's own questions
+
+For every question the page that should answer it is known, and the script reports
+how often a chunk of that page is in the top 1, 3 and 5 results (keyword search
+only). `q.json` looks like `[{"q": "How do I claim a task?", "pages": ["claiming-a-task"]}]`.
+The built-in 40 questions were written by the pipeline author, so use real user
+questions from the team as soon as there are some.
+
 ## Note
 Confirm the output schema and chunk-size requirements with the teammate
 responsible for embeddings and vector storage before integration.
+
+## Running the sync on a schedule
+
+See `docs/CRON.md`. Use `scripts/run_sync.sh` (Linux server, cron) or `scripts/run_sync.ps1` (Windows). Short network errors are retried 3 times, and failed runs are written to `data/processed/cron.log` as an ALERT line.

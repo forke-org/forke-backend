@@ -1,5 +1,7 @@
 import re
+import time
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 DOCS_URL = "https://www.forke.space/llms-full.txt"
@@ -83,6 +85,42 @@ def load_from_url():
     )
     with urlopen(request, timeout=30) as response:
         return response.read().decode("utf-8", errors="replace")
+
+
+def fetch_conditional(url=DOCS_URL, etag=None, last_modified=None, opener=None, timeout=30,
+                      retries=3, backoff=2.0, sleep=time.sleep):
+    """Download the docs only if they changed since the last time.
+    Returns {"status": 304} when the server says nothing changed, otherwise
+    {"status": 200, "text": ..., "etag": ..., "last_modified": ...}.
+    Short network problems and server errors (5xx, 429) are retried with a
+    growing wait (2s, 4s, ...). Other errors (404, 403, ...) fail at once."""
+    headers = {"User-Agent": "Forke-RAG-Dataset/1.0"}
+    if etag:
+        headers["If-None-Match"] = etag
+    if last_modified:
+        headers["If-Modified-Since"] = last_modified
+    request = Request(url, headers=headers)
+    open_url = opener.open if opener else urlopen
+    attempt = 0
+    while True:
+        attempt += 1
+        try:
+            with open_url(request, timeout=timeout) as response:
+                return {
+                    "status": 200,
+                    "text": response.read().decode("utf-8", errors="replace"),
+                    "etag": response.headers.get("ETag"),
+                    "last_modified": response.headers.get("Last-Modified"),
+                }
+        except HTTPError as error:
+            if error.code == 304:
+                return {"status": 304}
+            if not (error.code >= 500 or error.code == 429) or attempt > retries:
+                raise
+        except (URLError, TimeoutError, ConnectionError):
+            if attempt > retries:
+                raise
+        sleep(backoff * (2 ** (attempt - 1)))
 
 
 def load_from_local(raw_dir="data/raw"):
