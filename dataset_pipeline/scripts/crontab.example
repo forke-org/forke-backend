@@ -1,0 +1,6 @@
+# Docs sync every hour, at minute 0.
+# Replace /path/to/forke-aiml-interns with the real path on the server.
+0 * * * * /path/to/forke-aiml-interns/scripts/run_sync.sh
+
+# Optional: get an alert on failure (Slack or Discord style webhook)
+# 0 * * * * SYNC_ALERT_URL=https://hooks.example.com/xyz /path/to/forke-aiml-interns/scripts/run_sync.sh
