@@ -1,0 +1,2401 @@
+{
+    "configuration": {
+        "top_k": 5,
+        "candidate_k": 15,
+        "total_test_cases": 10,
+        "evaluation_modes": [
+            "Original",
+            "Contextualized",
+            "Contextualized + Expanded"
+        ],
+        "retrieval_methods": [
+            "Dense",
+            "BM25",
+            "Hybrid"
+        ]
+    },
+    "results": {
+        "Original": {
+            "Dense": {
+                "metrics": {
+                    "Recall@5": 0.5537037037037036,
+                    "MRR": 0.6759259259259259,
+                    "nDCG@5": 0.50478716793453,
+                    "Average latency (ms)": 38.01111252978444,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.45,
+                        "MRR": 0.375,
+                        "nDCG@5": 0.2313680627372352,
+                        "Average latency (ms)": 105.14070850331336,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.625,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7573371208932425,
+                        "Average latency (ms)": 22.047313046641648,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 0.75,
+                        "MRR": 0.6666666666666666,
+                        "nDCG@5": 0.570282414390439,
+                        "Average latency (ms)": 17.820999608375132,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 0.6666666666666666,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7125546576844682,
+                        "Average latency (ms)": 20.185749977827072,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 0.0,
+                        "MRR": 0.0,
+                        "nDCG@5": 0.0,
+                        "Average latency (ms)": 24.86079151276499,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-developers#your-journey",
+                            "welcome#intro",
+                            "profile#your-public-profile",
+                            "for-founders#pricing-commission",
+                            "welcome#overview"
+                        ],
+                        "recall": 0.4,
+                        "mrr": 0.5,
+                        "ndcg": 0.19866800290187955,
+                        "latency_ms": 190.18854200839996
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#task-lifecycle",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "for-developers#your-journey"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.25,
+                        "ndcg": 0.2640681225725909,
+                        "latency_ms": 20.092874998226762
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#factors",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 1.0,
+                        "ndcg": 0.7275196387955132,
+                        "latency_ms": 24.431042140349746
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "verdict-card#approve-or-request-changes",
+                            "for-founders#review-approve",
+                            "acceptance-criteria#how-to-write-them",
+                            "submitting-a-pr#after-you-submit"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.7871546029909718,
+                        "latency_ms": 19.66358395293355
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I don't do that within the 20 minutes?",
+                        "search_query": "What happens if I don't do that within the 20 minutes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#task-lifecycle",
+                            "for-developers#your-journey",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.8339912323981488,
+                        "latency_ms": 17.3892080783844
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does that amount get deducted from the developer's task budget?",
+                        "search_query": "Does that amount get deducted from the developer's task budget?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-founders#post-a-task",
+                            "welcome#overview",
+                            "for-founders#pricing-commission",
+                            "for-developers#your-journey",
+                            "welcome#two-sides-of-the-marketplace"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.3333333333333333,
+                        "ndcg": 0.3065735963827292,
+                        "latency_ms": 18.252791138365865
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#factors",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-4-risk-scoring"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.95583058934618,
+                        "latency_ms": 20.16595797613263
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "for-founders#pricing-commission",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "welcome#why-forke-exists",
+                            "welcome#intro"
+                        ],
+                        "recall": 0.3333333333333333,
+                        "mrr": 1.0,
+                        "ndcg": 0.4692787260227565,
+                        "latency_ms": 20.205541979521513
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "levels-and-unlocks#level-unlocks",
+                            "core-concepts#3d-access",
+                            "levels-and-unlocks#the-five-tiers",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "skill-tracks#tracks-tiers"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 24.93400010280311
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#intro",
+                            "claiming-a-task#task-lifecycle",
+                            "for-developers#your-journey",
+                            "claiming-a-task#soft-reservation"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 24.78758292272687
+                    }
+                ]
+            },
+            "BM25": {
+                "metrics": {
+                    "Recall@5": 0.5648148148148148,
+                    "MRR": 0.5777777777777778,
+                    "nDCG@5": 0.4640904202162088,
+                    "Average latency (ms)": 0.1970002194866538,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.0,
+                        "MRR": 0.0,
+                        "nDCG@5": 0.0,
+                        "Average latency (ms)": 0.28541707433760166,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.875,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.7428945029840197,
+                        "Average latency (ms)": 0.24933356326073408,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 0.75,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.6713416982903608,
+                        "Average latency (ms)": 0.17091701738536358,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 0.6666666666666666,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.5555718333139108,
+                        "Average latency (ms)": 0.1676664687693119,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 0.5,
+                        "MRR": 0.2,
+                        "nDCG@5": 0.23719771276929622,
+                        "Average latency (ms)": 0.1116669736802578,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "escrow-system#intro",
+                            "trust-score#what-it-measures",
+                            "claiming-a-task#intro",
+                            "for-developers#your-journey",
+                            "welcome#why-forke-exists"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 0.34358398988842964
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "submitting-a-pr#forke-submission-md",
+                            "claiming-a-task#intro",
+                            "for-developers#sign-up-connect-github",
+                            "xp-system#base-xp-by-budget",
+                            "core-concepts#3d-access"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 0.22725015878677368
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "submitting-a-pr#forke-submission-md",
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "for-developers#tips-for-your-first-task"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 0.5,
+                        "ndcg": 0.5681288453079326,
+                        "latency_ms": 0.22295909002423286
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "for-founders#review-approve",
+                            "acceptance-criteria#how-to-write-them",
+                            "verdict-card#approve-or-request-changes",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.9176601606601069,
+                        "latency_ms": 0.2757080364972353
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I don't do that within the 20 minutes?",
+                        "search_query": "What happens if I don't do that within the 20 minutes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#intro",
+                            "claiming-a-task#soft-reservation",
+                            "getting-support#contact-us",
+                            "trust-score#what-it-measures"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.95583058934618,
+                        "latency_ms": 0.1767091453075409
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does that amount get deducted from the developer's task budget?",
+                        "search_query": "Does that amount get deducted from the developer's task budget?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "welcome#overview",
+                            "escrow-system#upi-payout",
+                            "escrow-system#escrow-lifecycle",
+                            "for-developers#sign-up-connect-github",
+                            "verdict-card#approve-or-request-changes"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.5,
+                        "ndcg": 0.38685280723454163,
+                        "latency_ms": 0.16512488946318626
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-2-context-assembly",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#factors"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.641864940605065,
+                        "latency_ms": 0.16683293506503105
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "verdict-card#approve-or-request-changes",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "welcome#where-to-go-next",
+                            "for-developers#sign-up-connect-github"
+                        ],
+                        "recall": 0.3333333333333333,
+                        "mrr": 1.0,
+                        "ndcg": 0.4692787260227565,
+                        "latency_ms": 0.16850000247359276
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "core-concepts#3d-access",
+                            "claiming-a-task#activating-a-claim",
+                            "escrow-system#intro",
+                            "skill-tracks#how-tags-gate-tasks",
+                            "trust-score#factors"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 0.1117088831961155
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#activating-a-claim",
+                            "submitting-a-pr#forke-submission-md",
+                            "claiming-a-task#task-lifecycle",
+                            "browsing-the-feed#how-the-feed-is-built"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.2,
+                        "ndcg": 0.23719771276929622,
+                        "latency_ms": 0.1116250641644001
+                    }
+                ]
+            },
+            "Hybrid": {
+                "metrics": {
+                    "Recall@5": 0.587037037037037,
+                    "MRR": 0.6518518518518518,
+                    "nDCG@5": 0.5229193555761662,
+                    "Average latency (ms)": 16.441783402115107,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.6,
+                        "MRR": 0.3333333333333333,
+                        "nDCG@5": 0.33412008500785356,
+                        "Average latency (ms)": 15.766229364089668,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.625,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7487831794897932,
+                        "Average latency (ms)": 16.934542101807892,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 0.5,
+                        "MRR": 0.5,
+                        "nDCG@5": 0.5,
+                        "Average latency (ms)": 16.699208063073456,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 0.6666666666666666,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.6516349792104527,
+                        "Average latency (ms)": 16.781375044956803,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 0.5,
+                        "MRR": 0.2,
+                        "nDCG@5": 0.23719771276929622,
+                        "Average latency (ms)": 16.027562436647713,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-developers#your-journey",
+                            "profile#your-public-profile",
+                            "welcome#overview",
+                            "welcome#why-forke-exists",
+                            "welcome#where-to-go-next"
+                        ],
+                        "recall": 0.2,
+                        "mrr": 0.3333333333333333,
+                        "ndcg": 0.09759845106038711,
+                        "latency_ms": 15.726124867796898
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#activating-a-claim",
+                            "core-concepts#3d-access"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 0.3333333333333333,
+                        "ndcg": 0.57064171895532,
+                        "latency_ms": 15.806333860382438
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "for-developers#tips-for-your-first-task",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "core-concepts#3d-access",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 1.0,
+                        "ndcg": 0.7104117559886147,
+                        "latency_ms": 17.204750096425414
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "for-founders#review-approve",
+                            "verdict-card#approve-or-request-changes",
+                            "acceptance-criteria#how-to-write-them",
+                            "submitting-a-pr#forke-submission-md"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.7871546029909718,
+                        "latency_ms": 16.66433410719037
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I don't do that within the 20 minutes?",
+                        "search_query": "What happens if I don't do that within the 20 minutes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#intro",
+                            "claiming-a-task#activating-a-claim",
+                            "for-developers#tips-for-your-first-task"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 1.0,
+                        "latency_ms": 16.023000003769994
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does that amount get deducted from the developer's task budget?",
+                        "search_query": "Does that amount get deducted from the developer's task budget?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "welcome#overview",
+                            "for-founders#post-a-task",
+                            "escrow-system#escrow-lifecycle",
+                            "verdict-card#approve-or-request-changes",
+                            "xp-system#base-xp-by-budget"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 17.37541612237692
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "trust-score#factors",
+                            "for-developers#tips-for-your-first-task",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-4-risk-scoring"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.8339912323981488,
+                        "latency_ms": 16.280208947136998
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "welcome#why-forke-exists",
+                            "for-developers#sign-up-connect-github",
+                            "submitting-a-pr#forke-submission-md"
+                        ],
+                        "recall": 0.3333333333333333,
+                        "mrr": 1.0,
+                        "ndcg": 0.4692787260227565,
+                        "latency_ms": 17.28254114277661
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "core-concepts#3d-access",
+                            "levels-and-unlocks#level-unlocks",
+                            "levels-and-unlocks#the-five-tiers",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "skill-tracks#how-tags-gate-tasks"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 16.13695896230638
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#intro",
+                            "claiming-a-task#task-lifecycle",
+                            "for-developers#your-journey",
+                            "browsing-the-feed#how-the-feed-is-built"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.2,
+                        "ndcg": 0.23719771276929622,
+                        "latency_ms": 15.918165910989046
+                    }
+                ]
+            }
+        },
+        "Contextualized": {
+            "Dense": {
+                "metrics": {
+                    "Recall@5": 0.5537037037037036,
+                    "MRR": 0.6944444444444444,
+                    "nDCG@5": 0.5201091246042545,
+                    "Average latency (ms)": 21.12990424502641,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.45,
+                        "MRR": 0.375,
+                        "nDCG@5": 0.2313680627372352,
+                        "Average latency (ms)": 17.593646538443863,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.625,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7573371208932425,
+                        "Average latency (ms)": 19.919166574254632,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 0.75,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.6392312194041995,
+                        "Average latency (ms)": 21.028812625445426,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 0.6666666666666666,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7125546576844682,
+                        "Average latency (ms)": 24.75816651713103,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 0.0,
+                        "MRR": 0.0,
+                        "nDCG@5": 0.0,
+                        "Average latency (ms)": 22.349728969857097,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-developers#your-journey",
+                            "welcome#intro",
+                            "profile#your-public-profile",
+                            "for-founders#pricing-commission",
+                            "welcome#overview"
+                        ],
+                        "recall": 0.4,
+                        "mrr": 0.5,
+                        "ndcg": 0.19866800290187955,
+                        "latency_ms": 17.025584122166038
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#task-lifecycle",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "for-developers#your-journey"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.25,
+                        "ndcg": 0.2640681225725909,
+                        "latency_ms": 18.16170895472169
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#factors",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 1.0,
+                        "ndcg": 0.7275196387955132,
+                        "latency_ms": 19.539833068847656
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "verdict-card#approve-or-request-changes",
+                            "for-founders#review-approve",
+                            "acceptance-criteria#how-to-write-them",
+                            "submitting-a-pr#after-you-submit"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.7871546029909718,
+                        "latency_ms": 20.298500079661608
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "search_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#task-lifecycle",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 0.5,
+                        "ndcg": 0.6653152460429406,
+                        "latency_ms": 20.752000156790018
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "search_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-founders#pricing-commission",
+                            "welcome#overview",
+                            "welcome#two-sides-of-the-marketplace",
+                            "welcome#why-forke-exists",
+                            "for-founders#post-a-task"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.6131471927654584,
+                        "latency_ms": 21.305625094100833
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#factors",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-4-risk-scoring"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.95583058934618,
+                        "latency_ms": 24.1996250115335
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "for-founders#pricing-commission",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "welcome#why-forke-exists",
+                            "welcome#intro"
+                        ],
+                        "recall": 0.3333333333333333,
+                        "mrr": 1.0,
+                        "ndcg": 0.4692787260227565,
+                        "latency_ms": 25.316708022728562
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "levels-and-unlocks#level-unlocks",
+                            "core-concepts#3d-access",
+                            "levels-and-unlocks#the-five-tiers",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "skill-tracks#tracks-tiers"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 21.6926250141114
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#intro",
+                            "claiming-a-task#task-lifecycle",
+                            "for-developers#your-journey",
+                            "claiming-a-task#soft-reservation"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 23.006832925602794
+                    }
+                ]
+            },
+            "BM25": {
+                "metrics": {
+                    "Recall@5": 0.6203703703703703,
+                    "MRR": 0.5777777777777778,
+                    "nDCG@5": 0.4973399146132312,
+                    "Average latency (ms)": 0.2134332899004221,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.0,
+                        "MRR": 0.0,
+                        "nDCG@5": 0.0,
+                        "Average latency (ms)": 0.2608749782666564,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.875,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.7428945029840197,
+                        "Average latency (ms)": 0.2623748732730746,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 1.0,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.8209644230769619,
+                        "Average latency (ms)": 0.2578746061772108,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 0.6666666666666666,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.5555718333139108,
+                        "Average latency (ms)": 0.17270853277295828,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 0.5,
+                        "MRR": 0.2,
+                        "nDCG@5": 0.23719771276929622,
+                        "Average latency (ms)": 0.11333345901221037,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "escrow-system#intro",
+                            "trust-score#what-it-measures",
+                            "claiming-a-task#intro",
+                            "for-developers#your-journey",
+                            "welcome#why-forke-exists"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 0.27337484061717987
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "submitting-a-pr#forke-submission-md",
+                            "claiming-a-task#intro",
+                            "for-developers#sign-up-connect-github",
+                            "xp-system#base-xp-by-budget",
+                            "core-concepts#3d-access"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 0.24837511591613293
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "submitting-a-pr#forke-submission-md",
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "for-developers#tips-for-your-first-task"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 0.5,
+                        "ndcg": 0.5681288453079326,
+                        "latency_ms": 0.2312499564141035
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "for-founders#review-approve",
+                            "acceptance-criteria#how-to-write-them",
+                            "verdict-card#approve-or-request-changes",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.9176601606601069,
+                        "latency_ms": 0.29349979013204575
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "search_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#queue-fast-fail",
+                            "for-developers#your-journey",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#task-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 0.5,
+                        "ndcg": 0.6419288461539238,
+                        "latency_ms": 0.2487911842763424
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "search_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-founders#pricing-commission",
+                            "escrow-system#upi-payout",
+                            "welcome#why-forke-exists",
+                            "welcome#overview",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 1.0,
+                        "latency_ms": 0.2669580280780792
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-2-context-assembly",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#factors"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.641864940605065,
+                        "latency_ms": 0.175209017470479
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "verdict-card#approve-or-request-changes",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "welcome#where-to-go-next",
+                            "for-developers#sign-up-connect-github"
+                        ],
+                        "recall": 0.3333333333333333,
+                        "mrr": 1.0,
+                        "ndcg": 0.4692787260227565,
+                        "latency_ms": 0.17020804807543755
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "core-concepts#3d-access",
+                            "claiming-a-task#activating-a-claim",
+                            "escrow-system#intro",
+                            "skill-tracks#how-tags-gate-tasks",
+                            "trust-score#factors"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 0.11337501928210258
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#activating-a-claim",
+                            "submitting-a-pr#forke-submission-md",
+                            "claiming-a-task#task-lifecycle",
+                            "browsing-the-feed#how-the-feed-is-built"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.2,
+                        "ndcg": 0.23719771276929622,
+                        "latency_ms": 0.11329189874231815
+                    }
+                ]
+            },
+            "Hybrid": {
+                "metrics": {
+                    "Recall@5": 0.6425925925925926,
+                    "MRR": 0.762962962962963,
+                    "nDCG@5": 0.5835406202675686,
+                    "Average latency (ms)": 18.380041676573455,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.6,
+                        "MRR": 0.3333333333333333,
+                        "nDCG@5": 0.33412008500785356,
+                        "Average latency (ms)": 26.612896006554365,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.625,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7487831794897932,
+                        "Average latency (ms)": 16.291833482682705,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 0.75,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7727956911113107,
+                        "Average latency (ms)": 16.579749528318644,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 0.6666666666666666,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.6516349792104527,
+                        "Average latency (ms)": 16.565604484640062,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 0.5,
+                        "MRR": 0.2,
+                        "nDCG@5": 0.23719771276929622,
+                        "Average latency (ms)": 15.850124880671501,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-developers#your-journey",
+                            "profile#your-public-profile",
+                            "welcome#overview",
+                            "welcome#why-forke-exists",
+                            "welcome#where-to-go-next"
+                        ],
+                        "recall": 0.2,
+                        "mrr": 0.3333333333333333,
+                        "ndcg": 0.09759845106038711,
+                        "latency_ms": 25.161041878163815
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#activating-a-claim",
+                            "core-concepts#3d-access"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 0.3333333333333333,
+                        "ndcg": 0.57064171895532,
+                        "latency_ms": 28.064750134944916
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "for-developers#tips-for-your-first-task",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "core-concepts#3d-access",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 1.0,
+                        "ndcg": 0.7104117559886147,
+                        "latency_ms": 15.795791987329721
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "for-founders#review-approve",
+                            "verdict-card#approve-or-request-changes",
+                            "acceptance-criteria#how-to-write-them",
+                            "submitting-a-pr#forke-submission-md"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.7871546029909718,
+                        "latency_ms": 16.78787497803569
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "search_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#task-lifecycle",
+                            "claiming-a-task#soft-reservation",
+                            "for-developers#your-journey"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.9324441894571632,
+                        "latency_ms": 16.329332953318954
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "search_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-founders#pricing-commission",
+                            "welcome#overview",
+                            "welcome#why-forke-exists",
+                            "for-founders#post-a-task",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.6131471927654584,
+                        "latency_ms": 16.830166103318334
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "trust-score#factors",
+                            "for-developers#tips-for-your-first-task",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-4-risk-scoring"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.8339912323981488,
+                        "latency_ms": 16.671624965965748
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "welcome#why-forke-exists",
+                            "for-developers#sign-up-connect-github",
+                            "submitting-a-pr#forke-submission-md"
+                        ],
+                        "recall": 0.3333333333333333,
+                        "mrr": 1.0,
+                        "ndcg": 0.4692787260227565,
+                        "latency_ms": 16.459584003314376
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "core-concepts#3d-access",
+                            "levels-and-unlocks#level-unlocks",
+                            "levels-and-unlocks#the-five-tiers",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "skill-tracks#how-tags-gate-tasks"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 15.100957825779915
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#intro",
+                            "claiming-a-task#task-lifecycle",
+                            "for-developers#your-journey",
+                            "browsing-the-feed#how-the-feed-is-built"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.2,
+                        "ndcg": 0.23719771276929622,
+                        "latency_ms": 16.599291935563087
+                    }
+                ]
+            }
+        },
+        "Contextualized + Expanded": {
+            "Dense": {
+                "metrics": {
+                    "Recall@5": 0.7018518518518518,
+                    "MRR": 0.8055555555555556,
+                    "nDCG@5": 0.664118225822684,
+                    "Average latency (ms)": 22.15688331052661,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.45,
+                        "MRR": 0.375,
+                        "nDCG@5": 0.2313680627372352,
+                        "Average latency (ms)": 20.014895941130817,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.625,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7573371208932425,
+                        "Average latency (ms)": 19.671853980980814,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 0.75,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.6392312194041995,
+                        "Average latency (ms)": 20.095645915716887,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 0.8333333333333333,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.8605956131674009,
+                        "Average latency (ms)": 26.73283312469721,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 1.0,
+                        "MRR": 1.0,
+                        "nDCG@5": 1.0,
+                        "Average latency (ms)": 24.26918759010732,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-developers#your-journey",
+                            "welcome#intro",
+                            "profile#your-public-profile",
+                            "for-founders#pricing-commission",
+                            "welcome#overview"
+                        ],
+                        "recall": 0.4,
+                        "mrr": 0.5,
+                        "ndcg": 0.19866800290187955,
+                        "latency_ms": 19.7260829154402
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#task-lifecycle",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "for-developers#your-journey"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 0.25,
+                        "ndcg": 0.2640681225725909,
+                        "latency_ms": 20.303708966821432
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#factors",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 1.0,
+                        "ndcg": 0.7275196387955132,
+                        "latency_ms": 19.804874900728464
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "verdict-card#approve-or-request-changes",
+                            "for-founders#review-approve",
+                            "acceptance-criteria#how-to-write-them",
+                            "submitting-a-pr#after-you-submit"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.7871546029909718,
+                        "latency_ms": 19.538833061233163
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "search_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#task-lifecycle",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 0.5,
+                        "ndcg": 0.6653152460429406,
+                        "latency_ms": 19.39316699281335
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "search_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-founders#pricing-commission",
+                            "welcome#overview",
+                            "welcome#two-sides-of-the-marketplace",
+                            "welcome#why-forke-exists",
+                            "for-founders#post-a-task"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.6131471927654584,
+                        "latency_ms": 20.798124838620424
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#factors",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-4-risk-scoring"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.95583058934618,
+                        "latency_ms": 22.74058316834271
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund? Forke refund policy rejected work escrow release refund process disputes support contact",
+                        "was_contextualized": false,
+                        "was_expanded": true,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "for-developers#your-journey",
+                            "for-founders#pricing-commission"
+                        ],
+                        "recall": 0.6666666666666666,
+                        "mrr": 1.0,
+                        "ndcg": 0.7653606369886218,
+                        "latency_ms": 30.725083081051707
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "levels-and-unlocks#level-unlocks",
+                            "core-concepts#3d-access",
+                            "levels-and-unlocks#the-five-tiers",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "skill-tracks#tracks-tiers"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 21.320875035598874
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task? bounty claiming eligibility access gates developer level skill tier trust score task requirements feed filtering",
+                        "was_contextualized": false,
+                        "was_expanded": true,
+                        "retrieved_chunks": [
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "core-concepts#3d-access",
+                            "for-developers#tips-for-your-first-task",
+                            "for-developers#keep-reading",
+                            "skill-tracks#how-tags-gate-tasks"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 1.0,
+                        "latency_ms": 27.21750014461577
+                    }
+                ]
+            },
+            "BM25": {
+                "metrics": {
+                    "Recall@5": 0.75,
+                    "MRR": 0.6666666666666666,
+                    "nDCG@5": 0.6306231364735234,
+                    "Average latency (ms)": 0.23234565742313862,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.0,
+                        "MRR": 0.0,
+                        "nDCG@5": 0.0,
+                        "Average latency (ms)": 0.23387442342936993,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.875,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.7428945029840197,
+                        "Average latency (ms)": 0.24414598010480404,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 1.0,
+                        "MRR": 0.75,
+                        "nDCG@5": 0.8209644230769619,
+                        "Average latency (ms)": 0.2407499123364687,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 1.0,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7739451880698738,
+                        "Average latency (ms)": 0.23524987045675516,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 1.0,
+                        "MRR": 1.0,
+                        "nDCG@5": 1.0,
+                        "Average latency (ms)": 0.20770810078829527,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "escrow-system#intro",
+                            "trust-score#what-it-measures",
+                            "claiming-a-task#intro",
+                            "for-developers#your-journey",
+                            "welcome#why-forke-exists"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 0.244540860876441
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "submitting-a-pr#forke-submission-md",
+                            "claiming-a-task#intro",
+                            "for-developers#sign-up-connect-github",
+                            "xp-system#base-xp-by-budget",
+                            "core-concepts#3d-access"
+                        ],
+                        "recall": 0.0,
+                        "mrr": 0.0,
+                        "ndcg": 0.0,
+                        "latency_ms": 0.22320798598229885
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "submitting-a-pr#forke-submission-md",
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "for-developers#tips-for-your-first-task"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 0.5,
+                        "ndcg": 0.5681288453079326,
+                        "latency_ms": 0.2216668799519539
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "for-founders#review-approve",
+                            "acceptance-criteria#how-to-write-them",
+                            "verdict-card#approve-or-request-changes",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.9176601606601069,
+                        "latency_ms": 0.2666250802576542
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "search_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#queue-fast-fail",
+                            "for-developers#your-journey",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#task-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 0.5,
+                        "ndcg": 0.6419288461539238,
+                        "latency_ms": 0.23229187354445457
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "search_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-founders#pricing-commission",
+                            "escrow-system#upi-payout",
+                            "welcome#why-forke-exists",
+                            "welcome#overview",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 1.0,
+                        "latency_ms": 0.24920795112848282
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-2-context-assembly",
+                            "for-developers#tips-for-your-first-task",
+                            "trust-score#factors"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.641864940605065,
+                        "latency_ms": 0.16037491150200367
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund? Forke refund policy rejected work escrow release refund process disputes support contact",
+                        "was_contextualized": false,
+                        "was_expanded": true,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "getting-support#contact-us",
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.9060254355346824,
+                        "latency_ms": 0.31012482941150665
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "core-concepts#3d-access",
+                            "claiming-a-task#activating-a-claim",
+                            "escrow-system#intro",
+                            "skill-tracks#how-tags-gate-tasks",
+                            "trust-score#factors"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 0.11595804244279861
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task? bounty claiming eligibility access gates developer level skill tier trust score task requirements feed filtering",
+                        "was_contextualized": false,
+                        "was_expanded": true,
+                        "retrieved_chunks": [
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "core-concepts#3d-access",
+                            "skill-tracks#how-tags-gate-tasks",
+                            "levels-and-unlocks#level-unlocks",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 1.0,
+                        "latency_ms": 0.2994581591337919
+                    }
+                ]
+            },
+            "Hybrid": {
+                "metrics": {
+                    "Recall@5": 0.7722222222222223,
+                    "MRR": 0.8518518518518517,
+                    "nDCG@5": 0.7168238421278608,
+                    "Average latency (ms)": 18.18545840214938,
+                    "Evaluated cases": 9,
+                    "Total cases": 10
+                },
+                "category_metrics": {
+                    "paraphrased": {
+                        "Recall@5": 0.6,
+                        "MRR": 0.3333333333333333,
+                        "nDCG@5": 0.33412008500785356,
+                        "Average latency (ms)": 20.789666450582445,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "multi_part": {
+                        "Recall@5": 0.625,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7487831794897932,
+                        "Average latency (ms)": 16.49835449643433,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "follow_up": {
+                        "Recall@5": 0.75,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.7727956911113107,
+                        "Average latency (ms)": 17.0760415494442,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "unanswerable": {
+                        "Recall@5": 1.0,
+                        "MRR": 1.0,
+                        "nDCG@5": 0.8700083339664155,
+                        "Average latency (ms)": 18.237270996905863,
+                        "Evaluated cases": 2,
+                        "Total cases": 2
+                    },
+                    "ambiguous": {
+                        "Recall@5": 1.0,
+                        "MRR": 1.0,
+                        "nDCG@5": 1.0,
+                        "Average latency (ms)": 18.32595851738006,
+                        "Evaluated cases": 1,
+                        "Total cases": 2
+                    }
+                },
+                "per_case": [
+                    {
+                        "id": "CB01",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "How do I get paid for completing work on Forke?",
+                        "contextualized_query": "How do I get paid for completing work on Forke?",
+                        "search_query": "How do I get paid for completing work on Forke?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-developers#your-journey",
+                            "profile#your-public-profile",
+                            "welcome#overview",
+                            "welcome#why-forke-exists",
+                            "welcome#where-to-go-next"
+                        ],
+                        "recall": 0.2,
+                        "mrr": 0.3333333333333333,
+                        "ndcg": 0.09759845106038711,
+                        "latency_ms": 23.92870793119073
+                    },
+                    {
+                        "id": "CB02",
+                        "category": "paraphrased",
+                        "expected_behavior": "answer",
+                        "original_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "contextualized_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "search_query": "If I reserve a task, does that mean nobody else can take it?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#intro",
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#soft-reservation",
+                            "claiming-a-task#activating-a-claim",
+                            "core-concepts#3d-access"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 0.3333333333333333,
+                        "ndcg": 0.57064171895532,
+                        "latency_ms": 17.65062496997416
+                    },
+                    {
+                        "id": "CB03",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "contextualized_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "search_query": "What affects my trust score, and does it determine which tasks I can claim?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "for-developers#tips-for-your-first-task",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "core-concepts#3d-access",
+                            "claiming-a-task#intro"
+                        ],
+                        "recall": 0.75,
+                        "mrr": 1.0,
+                        "ndcg": 0.7104117559886147,
+                        "latency_ms": 16.394541831687093
+                    },
+                    {
+                        "id": "CB04",
+                        "category": "multi_part",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "contextualized_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "search_query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "for-founders#review-approve",
+                            "verdict-card#approve-or-request-changes",
+                            "acceptance-criteria#how-to-write-them",
+                            "submitting-a-pr#forke-submission-md"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.7871546029909718,
+                        "latency_ms": 16.60216716118157
+                    },
+                    {
+                        "id": "CB05",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "What happens if I don't do that within the 20 minutes?",
+                        "contextualized_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "search_query": "What happens if I do not activate the claimed task within the 20-minute reservation window?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "claiming-a-task#queue-fast-fail",
+                            "claiming-a-task#activating-a-claim",
+                            "claiming-a-task#task-lifecycle",
+                            "claiming-a-task#soft-reservation",
+                            "for-developers#your-journey"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.9324441894571632,
+                        "latency_ms": 17.65883294865489
+                    },
+                    {
+                        "id": "CB06",
+                        "category": "follow_up",
+                        "expected_behavior": "answer",
+                        "original_query": "Does that amount get deducted from the developer's task budget?",
+                        "contextualized_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "search_query": "Does Forke's 10% platform commission charged to founders get deducted from the developer's task budget?",
+                        "was_contextualized": true,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "for-founders#pricing-commission",
+                            "welcome#overview",
+                            "welcome#why-forke-exists",
+                            "for-founders#post-a-task",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 0.5,
+                        "mrr": 1.0,
+                        "ndcg": 0.6131471927654584,
+                        "latency_ms": 16.493250150233507
+                    },
+                    {
+                        "id": "CB07",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "contextualized_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "search_query": "What exact percentage of my trust score comes from meeting deadlines?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "trust-score#what-it-measures",
+                            "trust-score#factors",
+                            "for-developers#tips-for-your-first-task",
+                            "core-concepts#3d-access",
+                            "review-pipeline#layer-4-risk-scoring"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.8339912323981488,
+                        "latency_ms": 16.106124967336655
+                    },
+                    {
+                        "id": "CB08",
+                        "category": "unanswerable",
+                        "expected_behavior": "abstain",
+                        "original_query": "How many business days does Forke take to process a refund?",
+                        "contextualized_query": "How many business days does Forke take to process a refund?",
+                        "search_query": "How many business days does Forke take to process a refund? Forke refund policy rejected work escrow release refund process disputes support contact",
+                        "was_contextualized": false,
+                        "was_expanded": true,
+                        "retrieved_chunks": [
+                            "refunds-and-disputes#disputes",
+                            "platform-policies#code-of-conduct-legal-documents",
+                            "refunds-and-disputes#when-work-is-rejected",
+                            "getting-support#contact-us",
+                            "escrow-system#escrow-lifecycle"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 0.9060254355346824,
+                        "latency_ms": 20.368417026475072
+                    },
+                    {
+                        "id": "CB09",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Can I access it at level 3?",
+                        "contextualized_query": "Can I access it at level 3?",
+                        "search_query": "Can I access it at level 3?",
+                        "was_contextualized": false,
+                        "was_expanded": false,
+                        "retrieved_chunks": [
+                            "core-concepts#3d-access",
+                            "levels-and-unlocks#level-unlocks",
+                            "levels-and-unlocks#the-five-tiers",
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "skill-tracks#how-tags-gate-tasks"
+                        ],
+                        "recall": null,
+                        "mrr": null,
+                        "ndcg": null,
+                        "latency_ms": 16.608333913609385
+                    },
+                    {
+                        "id": "CB10",
+                        "category": "ambiguous",
+                        "expected_behavior": "clarify",
+                        "original_query": "Am I eligible to claim this task?",
+                        "contextualized_query": "Am I eligible to claim this task?",
+                        "search_query": "Am I eligible to claim this task? bounty claiming eligibility access gates developer level skill tier trust score task requirements feed filtering",
+                        "was_contextualized": false,
+                        "was_expanded": true,
+                        "retrieved_chunks": [
+                            "browsing-the-feed#how-the-feed-is-built",
+                            "core-concepts#3d-access",
+                            "skill-tracks#how-tags-gate-tasks",
+                            "for-developers#tips-for-your-first-task",
+                            "levels-and-unlocks#level-unlocks"
+                        ],
+                        "recall": 1.0,
+                        "mrr": 1.0,
+                        "ndcg": 1.0,
+                        "latency_ms": 20.043583121150732
+                    }
+                ]
+            }
+        }
+    }
+}

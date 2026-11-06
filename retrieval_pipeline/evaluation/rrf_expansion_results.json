@@ -1,0 +1,780 @@
+{
+    "configuration": {
+        "rrf_k": 60,
+        "candidate_k": 15,
+        "top_k": 5
+    },
+    "summary": {
+        "Dense Original": {
+            "recall_at_5": 0.6266666666666667,
+            "mrr": 0.7633333333333333,
+            "ndcg_at_5": 0.6415064006755091,
+            "latency_ms": 50.46760272234678
+        },
+        "Dense Expanded": {
+            "recall_at_5": 0.6369841269841269,
+            "mrr": 0.8666666666666667,
+            "ndcg_at_5": 0.6802182929298265,
+            "latency_ms": 20.123361221825082
+        },
+        "Dense + Expansion RRF": {
+            "recall_at_5": 0.6044444444444445,
+            "mrr": 0.7444444444444444,
+            "ndcg_at_5": 0.6172857857154764,
+            "latency_ms": 70.60848337908585,
+            "fusion_only_latency_ms": 0.017519434913992882
+        }
+    },
+    "per_query_results": [
+        {
+            "query": "How do developers earn money on Forke?",
+            "expanded_query": "How do developers earn money on Forke? developer payouts, bounties, earnings, payment release",
+            "original": {
+                "metrics": {
+                    "recall": 0.4,
+                    "mrr": 1.0,
+                    "ndcg": 0.5979795890554701
+                },
+                "retrieved_chunks": [
+                    "welcome#intro",
+                    "welcome#overview",
+                    "welcome#why-forke-exists",
+                    "for-founders#pricing-commission",
+                    "for-developers#your-journey"
+                ],
+                "latency_ms": 520.1348329428583
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.4,
+                    "mrr": 0.5,
+                    "ndcg": 0.38923743011367357
+                },
+                "retrieved_chunks": [
+                    "for-developers#your-journey",
+                    "welcome#overview",
+                    "welcome#two-sides-of-the-marketplace",
+                    "welcome#intro",
+                    "for-founders#pricing-commission"
+                ],
+                "latency_ms": 31.620583031326532
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.4,
+                    "mrr": 1.0,
+                    "ndcg": 0.5979795890554701
+                },
+                "retrieved_chunks": [
+                    "welcome#overview",
+                    "welcome#intro",
+                    "for-developers#your-journey",
+                    "welcome#two-sides-of-the-marketplace",
+                    "for-founders#pricing-commission"
+                ],
+                "fusion_latency_ms": 0.027207890525460243,
+                "total_latency_ms": 551.7826238647103
+            }
+        },
+        {
+            "query": "What happens after a developer claims a task?",
+            "expanded_query": "What happens after a developer claims a task? task lifecycle, reservation, assignment, implementation workflow",
+            "original": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.4010232150712054
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "welcome#two-sides-of-the-marketplace",
+                    "for-developers#your-journey",
+                    "claiming-a-task#queue-fast-fail",
+                    "claiming-a-task#intro"
+                ],
+                "latency_ms": 23.08937511406839
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.4010232150712054
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "claiming-a-task#intro",
+                    "for-developers#your-journey",
+                    "claiming-a-task#queue-fast-fail",
+                    "for-developers#keep-reading"
+                ],
+                "latency_ms": 29.304707888513803
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.4575679989296586
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "for-developers#your-journey",
+                    "claiming-a-task#intro",
+                    "welcome#two-sides-of-the-marketplace",
+                    "claiming-a-task#queue-fast-fail"
+                ],
+                "fusion_latency_ms": 0.01874985173344612,
+                "total_latency_ms": 52.41283285431564
+            }
+        },
+        {
+            "query": "How can founders post a task on Forke?",
+            "expanded_query": "How can founders post a task on Forke? founder task creation, posting requirements, task description, acceptance criteria",
+            "original": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.8503449055347546
+                },
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "welcome#overview",
+                    "for-developers#your-journey",
+                    "welcome#two-sides-of-the-marketplace",
+                    "for-founders#apply-get-approved"
+                ],
+                "latency_ms": 16.49720803834498
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.9197207891481876
+                },
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "for-developers#your-journey",
+                    "for-founders#apply-get-approved",
+                    "welcome#overview",
+                    "welcome#two-sides-of-the-marketplace"
+                ],
+                "latency_ms": 16.29016688093543
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.8772153153380492
+                },
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "for-developers#your-journey",
+                    "welcome#overview",
+                    "for-founders#apply-get-approved",
+                    "welcome#two-sides-of-the-marketplace"
+                ],
+                "fusion_latency_ms": 0.01791701652109623,
+                "total_latency_ms": 32.805291935801506
+            }
+        },
+        {
+            "query": "How does Forke review submitted pull requests?",
+            "expanded_query": "How does Forke review submitted pull requests? four-layer PR review pipeline, automated validation, context assembly, AI review, security checks, risk scoring, approval routing",
+            "original": {
+                "metrics": {
+                    "recall": 0.0,
+                    "mrr": 0.0,
+                    "ndcg": 0.0
+                },
+                "retrieved_chunks": [
+                    "submitting-a-pr#forke-submission-md",
+                    "core-concepts#pr-submission",
+                    "welcome#the-core-loop-three-principles",
+                    "github-connection#mirror-branch-model",
+                    "branch-workflow#stay-in-scope"
+                ],
+                "latency_ms": 14.72241710871458
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.5714285714285714,
+                    "mrr": 1.0,
+                    "ndcg": 0.7025461067839258
+                },
+                "retrieved_chunks": [
+                    "submitting-a-pr#after-you-submit",
+                    "submitting-a-pr#forke-submission-md",
+                    "review-pipeline#the-four-layers-layer-1-automated-validation",
+                    "review-pipeline#layer-2-context-assembly",
+                    "review-pipeline#layer-4-risk-scoring"
+                ],
+                "latency_ms": 20.606874953955412
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.0,
+                    "mrr": 0.0,
+                    "ndcg": 0.0
+                },
+                "retrieved_chunks": [
+                    "submitting-a-pr#forke-submission-md",
+                    "core-concepts#pr-submission",
+                    "welcome#the-core-loop-three-principles",
+                    "welcome#overview",
+                    "branch-workflow#stay-in-scope"
+                ],
+                "fusion_latency_ms": 0.019249971956014633,
+                "total_latency_ms": 35.34854203462601
+            }
+        },
+        {
+            "query": "How do developers earn XP and level up?",
+            "expanded_query": "How do developers earn XP and level up? experience points, XP rewards, developer levels, progression",
+            "original": {
+                "metrics": {
+                    "recall": 0.25,
+                    "mrr": 0.2,
+                    "ndcg": 0.1905874946683291
+                },
+                "retrieved_chunks": [
+                    "for-developers#keep-reading",
+                    "for-developers#tips-for-your-first-task",
+                    "levels-and-unlocks#prestige",
+                    "levels-and-unlocks#level-unlocks",
+                    "xp-system#earning-xp"
+                ],
+                "latency_ms": 15.48220799304545
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.0,
+                    "mrr": 0.0,
+                    "ndcg": 0.0
+                },
+                "retrieved_chunks": [
+                    "for-developers#keep-reading",
+                    "for-developers#tips-for-your-first-task",
+                    "for-developers#your-journey",
+                    "levels-and-unlocks#level-unlocks",
+                    "welcome#two-sides-of-the-marketplace"
+                ],
+                "latency_ms": 15.739833936095238
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.0,
+                    "mrr": 0.0,
+                    "ndcg": 0.0
+                },
+                "retrieved_chunks": [
+                    "for-developers#keep-reading",
+                    "for-developers#tips-for-your-first-task",
+                    "levels-and-unlocks#level-unlocks",
+                    "levels-and-unlocks#prestige",
+                    "for-developers#your-journey"
+                ],
+                "fusion_latency_ms": 0.0177919864654541,
+                "total_latency_ms": 31.23983391560614
+            }
+        },
+        {
+            "query": "What factors determine a developer's trust score?",
+            "expanded_query": "What factors determine a developer's trust score? trust score calculation, reliability, contribution history, reputation",
+            "original": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 1.0
+                },
+                "retrieved_chunks": [
+                    "trust-score#factors",
+                    "trust-score#what-it-measures",
+                    "core-concepts#3d-access",
+                    "for-developers#tips-for-your-first-task",
+                    "review-pipeline#layer-3-ai-review"
+                ],
+                "latency_ms": 14.738874975591898
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.8772153153380492
+                },
+                "retrieved_chunks": [
+                    "trust-score#factors",
+                    "core-concepts#3d-access",
+                    "for-developers#tips-for-your-first-task",
+                    "trust-score#what-it-measures",
+                    "profile#what-s-on-it"
+                ],
+                "latency_ms": 17.31570903211832
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.9197207891481876
+                },
+                "retrieved_chunks": [
+                    "trust-score#factors",
+                    "core-concepts#3d-access",
+                    "trust-score#what-it-measures",
+                    "for-developers#tips-for-your-first-task",
+                    "review-pipeline#layer-3-ai-review"
+                ],
+                "fusion_latency_ms": 0.01679197885096073,
+                "total_latency_ms": 32.07137598656118
+            }
+        },
+        {
+            "query": "What are the requirements for claiming a bounty?",
+            "expanded_query": "What are the requirements for claiming a bounty? bounty eligibility, claim requirements, developer qualifications",
+            "original": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 0.5,
+                    "ndcg": 0.5014223103815486
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#soft-reservation",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "for-developers#keep-reading",
+                    "browsing-the-feed#reading-a-bounty-card",
+                    "core-concepts#3d-access"
+                ],
+                "latency_ms": 15.49345813691616
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.7048392974917772
+                },
+                "retrieved_chunks": [
+                    "core-concepts#3d-access",
+                    "for-developers#keep-reading",
+                    "claiming-a-task#soft-reservation",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "for-developers#your-journey"
+                ],
+                "latency_ms": 17.62708299793303
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 0.3333333333333333,
+                    "ndcg": 0.4585085340797652
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#soft-reservation",
+                    "for-developers#keep-reading",
+                    "core-concepts#3d-access",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "for-developers#your-journey"
+                ],
+                "fusion_latency_ms": 0.01633400097489357,
+                "total_latency_ms": 33.136875135824084
+            }
+        },
+        {
+            "query": "How does Forke connect to GitHub and manage developer branches?",
+            "expanded_query": "How does Forke connect to GitHub and manage developer branches? GitHub integration, repository connection, mirror branches, branch workflow",
+            "original": {
+                "metrics": {
+                    "recall": 0.75,
+                    "mrr": 1.0,
+                    "ndcg": 0.920287093242588
+                },
+                "retrieved_chunks": [
+                    "github-connection#why-github",
+                    "for-developers#sign-up-connect-github",
+                    "github-connection#mirror-branch-model",
+                    "welcome#overview",
+                    "branch-workflow#three-principles"
+                ],
+                "latency_ms": 19.506500102579594
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.9918887654809805
+                },
+                "retrieved_chunks": [
+                    "github-connection#mirror-branch-model",
+                    "github-connection#why-github",
+                    "for-developers#sign-up-connect-github",
+                    "for-developers#your-journey",
+                    "branch-workflow#where-you-work"
+                ],
+                "latency_ms": 21.46099996753037
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.9918887654809805
+                },
+                "retrieved_chunks": [
+                    "github-connection#why-github",
+                    "github-connection#mirror-branch-model",
+                    "for-developers#sign-up-connect-github",
+                    "welcome#overview",
+                    "branch-workflow#where-you-work"
+                ],
+                "fusion_latency_ms": 0.01895800232887268,
+                "total_latency_ms": 40.986458072438836
+            }
+        },
+        {
+            "query": "How should developers submit their completed work?",
+            "expanded_query": "How should developers submit their completed work? pull request submission, FORKE_SUBMISSION.md, completed task delivery",
+            "original": {
+                "metrics": {
+                    "recall": 0.25,
+                    "mrr": 0.25,
+                    "ndcg": 0.18599678243396148
+                },
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "for-developers#tips-for-your-first-task",
+                    "for-developers#your-journey",
+                    "submitting-a-pr#after-you-submit",
+                    "welcome#overview"
+                ],
+                "latency_ms": 16.035541892051697
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.5989417232483166
+                },
+                "retrieved_chunks": [
+                    "core-concepts#pr-submission",
+                    "for-developers#your-journey",
+                    "for-founders#post-a-task",
+                    "welcome#overview",
+                    "submitting-a-pr#forke-submission-md"
+                ],
+                "latency_ms": 20.598249975591898
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.25,
+                    "mrr": 0.3333333333333333,
+                    "ndcg": 0.2159355773460337
+                },
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "for-developers#your-journey",
+                    "core-concepts#pr-submission",
+                    "welcome#overview",
+                    "welcome#the-core-loop-three-principles"
+                ],
+                "fusion_latency_ms": 0.016208039596676826,
+                "total_latency_ms": 36.64999990724027
+            }
+        },
+        {
+            "query": "What commission does Forke charge founders?",
+            "expanded_query": "What commission does Forke charge founders? platform fees, founder commission, pricing, transaction charges",
+            "original": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.7871546029909718
+                },
+                "retrieved_chunks": [
+                    "for-founders#pricing-commission",
+                    "welcome#why-forke-exists",
+                    "welcome#the-core-loop-three-principles",
+                    "platform-policies#code-of-conduct-legal-documents",
+                    "welcome#two-sides-of-the-marketplace"
+                ],
+                "latency_ms": 17.13612489402294
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.7871546029909718
+                },
+                "retrieved_chunks": [
+                    "for-founders#pricing-commission",
+                    "welcome#two-sides-of-the-marketplace",
+                    "welcome#why-forke-exists",
+                    "welcome#the-core-loop-three-principles",
+                    "welcome#overview"
+                ],
+                "latency_ms": 20.5077501013875
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.7871546029909718
+                },
+                "retrieved_chunks": [
+                    "for-founders#pricing-commission",
+                    "welcome#why-forke-exists",
+                    "welcome#two-sides-of-the-marketplace",
+                    "welcome#the-core-loop-three-principles",
+                    "platform-policies#code-of-conduct-legal-documents"
+                ],
+                "fusion_latency_ms": 0.016290927305817604,
+                "total_latency_ms": 37.66016592271626
+            }
+        },
+        {
+            "query": "How does the 20-minute task reservation work?",
+            "expanded_query": "How does the 20-minute task reservation work? task reservation window, claim timeout, reservation expiry",
+            "original": {
+                "metrics": {
+                    "recall": 0.75,
+                    "mrr": 0.5,
+                    "ndcg": 0.48344850085725477
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "claiming-a-task#soft-reservation",
+                    "for-developers#your-journey",
+                    "claiming-a-task#intro",
+                    "claiming-a-task#queue-fast-fail"
+                ],
+                "latency_ms": 16.58095885068178
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.75,
+                    "mrr": 0.5,
+                    "ndcg": 0.6285829135575492
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "claiming-a-task#soft-reservation",
+                    "claiming-a-task#intro",
+                    "claiming-a-task#activating-a-claim",
+                    "for-developers#your-journey"
+                ],
+                "latency_ms": 23.062042193487287
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.75,
+                    "mrr": 0.5,
+                    "ndcg": 0.6069926375581252
+                },
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "claiming-a-task#soft-reservation",
+                    "claiming-a-task#intro",
+                    "for-developers#your-journey",
+                    "claiming-a-task#activating-a-claim"
+                ],
+                "fusion_latency_ms": 0.017832964658737183,
+                "total_latency_ms": 39.660834008827806
+            }
+        },
+        {
+            "query": "What information appears on a developer's public profile?",
+            "expanded_query": "What information appears on a developer's public profile? public developer profile, skills, contributions, XP, trust score",
+            "original": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 1.0
+                },
+                "retrieved_chunks": [
+                    "profile#what-s-on-it",
+                    "profile#your-public-profile",
+                    "core-concepts#proof-of-work",
+                    "for-developers#your-journey",
+                    "for-developers#keep-reading"
+                ],
+                "latency_ms": 20.408916054293513
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.3333333333333333,
+                    "mrr": 1.0,
+                    "ndcg": 0.541942129480027
+                },
+                "retrieved_chunks": [
+                    "profile#what-s-on-it",
+                    "for-developers#tips-for-your-first-task",
+                    "for-developers#keep-reading",
+                    "trust-score#factors",
+                    "core-concepts#3d-access"
+                ],
+                "latency_ms": 21.205375203862786
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.6666666666666666,
+                    "mrr": 1.0,
+                    "ndcg": 0.6419714599083512
+                },
+                "retrieved_chunks": [
+                    "profile#what-s-on-it",
+                    "for-developers#keep-reading",
+                    "for-developers#tips-for-your-first-task",
+                    "core-concepts#proof-of-work",
+                    "core-concepts#3d-access"
+                ],
+                "fusion_latency_ms": 0.016707926988601685,
+                "total_latency_ms": 41.6309991851449
+            }
+        },
+        {
+            "query": "What happens when a founder approves a developer's submission?",
+            "expanded_query": "What happens when a founder approves a developer's submission? submission approval, fund release, payment, upstream merge",
+            "original": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.7043515158965542
+                },
+                "retrieved_chunks": [
+                    "verdict-card#approve-or-request-changes",
+                    "for-founders#review-approve",
+                    "for-founders#apply-get-approved",
+                    "welcome#overview",
+                    "refunds-and-disputes#when-work-is-rejected"
+                ],
+                "latency_ms": 18.059624824672937
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.7043515158965542
+                },
+                "retrieved_chunks": [
+                    "verdict-card#approve-or-request-changes",
+                    "for-founders#review-approve",
+                    "submitting-a-pr#after-you-submit",
+                    "welcome#two-sides-of-the-marketplace",
+                    "welcome#overview"
+                ],
+                "latency_ms": 16.22041710652411
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 0.5,
+                    "mrr": 1.0,
+                    "ndcg": 0.7043515158965542
+                },
+                "retrieved_chunks": [
+                    "verdict-card#approve-or-request-changes",
+                    "for-founders#review-approve",
+                    "welcome#overview",
+                    "welcome#two-sides-of-the-marketplace",
+                    "submitting-a-pr#after-you-submit"
+                ],
+                "fusion_latency_ms": 0.015334226191043854,
+                "total_latency_ms": 34.29537615738809
+            }
+        },
+        {
+            "query": "Which technical skill tracks and tiers are available?",
+            "expanded_query": "Which technical skill tracks and tiers are available? technical skill categories, skill tracks, proficiency tiers, levels",
+            "original": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 1.0
+                },
+                "retrieved_chunks": [
+                    "skill-tracks#tracks-tiers",
+                    "skill-tracks#how-tags-gate-tasks",
+                    "levels-and-unlocks#the-five-tiers",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "levels-and-unlocks#level-unlocks"
+                ],
+                "latency_ms": 14.059166889637709
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 0.95583058934618
+                },
+                "retrieved_chunks": [
+                    "skill-tracks#tracks-tiers",
+                    "levels-and-unlocks#the-five-tiers",
+                    "skill-tracks#how-tags-gate-tasks",
+                    "levels-and-unlocks#level-unlocks",
+                    "browsing-the-feed#how-the-feed-is-built"
+                ],
+                "latency_ms": 14.877374982461333
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 1.0
+                },
+                "retrieved_chunks": [
+                    "skill-tracks#tracks-tiers",
+                    "skill-tracks#how-tags-gate-tasks",
+                    "levels-and-unlocks#the-five-tiers",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "levels-and-unlocks#level-unlocks"
+                ],
+                "fusion_latency_ms": 0.014208955690264702,
+                "total_latency_ms": 28.950750827789307
+            }
+        },
+        {
+            "query": "How can developers contact Forke support?",
+            "expanded_query": "How can developers contact Forke support? customer support, contact channels, help, assistance",
+            "original": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 1.0
+                },
+                "retrieved_chunks": [
+                    "getting-support#contact-us",
+                    "refunds-and-disputes#disputes",
+                    "welcome#intro",
+                    "for-developers#sign-up-connect-github",
+                    "for-developers#your-journey"
+                ],
+                "latency_ms": 15.068833017721772
+            },
+            "expanded": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 1.0
+                },
+                "retrieved_chunks": [
+                    "getting-support#contact-us",
+                    "for-developers#your-journey",
+                    "for-developers#sign-up-connect-github",
+                    "refunds-and-disputes#disputes",
+                    "welcome#the-core-loop-three-principles"
+                ],
+                "latency_ms": 15.413250075653195
+            },
+            "rrf": {
+                "metrics": {
+                    "recall": 1.0,
+                    "mrr": 1.0,
+                    "ndcg": 1.0
+                },
+                "retrieved_chunks": [
+                    "getting-support#contact-us",
+                    "refunds-and-disputes#disputes",
+                    "for-developers#your-journey",
+                    "for-developers#sign-up-connect-github",
+                    "welcome#intro"
+                ],
+                "fusion_latency_ms": 0.013207783922553062,
+                "total_latency_ms": 30.49529087729752
+            }
+        }
+    ]
+}
