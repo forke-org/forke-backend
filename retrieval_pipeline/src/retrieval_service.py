@@ -1,5 +1,6 @@
 
 from retrieval_pipeline.src.hybrid_retriever import HybridRetriever
+from retrieval_pipeline.src.reranker import Reranker
 from retrieval_pipeline.src.query_contextualizer import (
     contextualize_query,
     expand_query
@@ -9,11 +10,13 @@ from retrieval_pipeline.src.context_assembler import ContextAssembler
 
 class RetrievalService:
 
-    def __init__(self, max_context_chars=12000):
+    def __init__(self, max_context_chars=12000, use_reranker=False):
 
         print("Initializing retrieval service...")
 
         self.retriever = HybridRetriever()
+        self.use_reranker = use_reranker
+        self.reranker = None
 
         self.context_assembler = ContextAssembler(
             max_context_chars=max_context_chars
@@ -27,7 +30,8 @@ class RetrievalService:
         conversation_history=None,
         top_k=5,
         candidate_k=15,
-        use_query_expansion=True
+        use_query_expansion=True,
+        use_reranker=None
     ):
 
         if not isinstance(query, str) or not query.strip():
@@ -45,12 +49,35 @@ class RetrievalService:
         else:
             search_query = contextualized_query
 
-        # Step 3: Retrieve relevant chunks.
-        retrieved_chunks = self.retriever.hybrid_search(
-            search_query,
-            top_k=top_k,
-            candidate_k=candidate_k
+        # Step 3: Retrieve candidates and optionally rerank them.
+        reranking_enabled = (
+            self.use_reranker if use_reranker is None else use_reranker
         )
+
+        if not isinstance(reranking_enabled, bool):
+            raise ValueError("use_reranker must be a boolean.")
+
+        if reranking_enabled:
+            if self.reranker is None:
+                self.reranker = Reranker()
+
+            candidates = self.retriever.hybrid_search(
+                search_query,
+                top_k=candidate_k,
+                candidate_k=candidate_k
+            )
+
+            retrieved_chunks = self.reranker.rerank(
+                search_query,
+                candidates,
+                top_k=top_k
+            )
+        else:
+            retrieved_chunks = self.retriever.hybrid_search(
+                search_query,
+                top_k=top_k,
+                candidate_k=candidate_k
+            )
 
         # Step 4: Assemble context and source metadata.
         assembled = self.context_assembler.assemble_context(

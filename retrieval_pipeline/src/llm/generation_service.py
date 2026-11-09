@@ -1,12 +1,12 @@
 
-from retrieval_pipeline.src.llm.gemini_provider import GeminiProvider
+from retrieval_pipeline.src.llm.groq_provider import GroqProvider
 from retrieval_pipeline.src.llm.schemas import GenerationOutput
 
 
 class GenerationService:
 
     def __init__(self, provider=None):
-        self.provider = provider or GeminiProvider()
+        self.provider = provider or GroqProvider()
 
     def _abstain(self, query, message):
         return {

@@ -4,3 +4,5 @@ numpy
 pytest
 google-genai
 python-dotenv
+
+groq

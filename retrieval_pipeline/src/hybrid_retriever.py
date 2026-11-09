@@ -98,7 +98,10 @@ class HybridRetriever:
             results.append({
                 "chunk_id": chunk_id,
                 "title": chunk["title"],
+                "heading": chunk["heading"],
+                "breadcrumb": chunk["breadcrumb"],
                 "text": chunk["text"],
+                "embedding_text": chunk["embedding_text"],
                 "rrf_score": score,
             })
 

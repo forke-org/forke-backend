@@ -18,6 +18,7 @@ if str(ROOT_DIR) not in sys.path:
 
 
 from retrieval_pipeline.src.hybrid_retriever import HybridRetriever
+from retrieval_pipeline.src.reranker import Reranker
 from retrieval_pipeline.src.query_contextualizer import (
     contextualize_query,
     expand_query
@@ -44,6 +45,11 @@ OUTPUT_PATH = (
 
 TOP_K = 5
 CANDIDATE_K = 15
+
+FUSION_WEIGHTS = {
+    "Hybrid + 50:50 Fusion": 0.50,
+    "Hybrid + 70:30 Fusion": 0.70,
+}
 
 
 # --------------------------------------------------
@@ -92,7 +98,7 @@ def calculate_recall(results, grades):
 
     retrieved_ids = {
         result["chunk_id"]
-        for result in results
+        for result in results[:TOP_K]
     }
 
     return len(relevant_ids & retrieved_ids) / len(relevant_ids)
@@ -103,7 +109,7 @@ def calculate_mrr(results, grades):
     if not has_relevant_labels(grades):
         return None
 
-    for rank, result in enumerate(results, start=1):
+    for rank, result in enumerate(results[:TOP_K], start=1):
 
         if grades.get(result["chunk_id"], 0) > 0:
             return 1 / rank
@@ -118,7 +124,7 @@ def calculate_ndcg(results, grades, top_k=TOP_K):
 
     dcg = 0.0
 
-    for rank, result in enumerate(results, start=1):
+    for rank, result in enumerate(results[:top_k], start=1):
 
         relevance = grades.get(result["chunk_id"], 0)
 
@@ -179,11 +185,93 @@ def prepare_query(test_case, mode):
 
 
 # --------------------------------------------------
-# EVALUATE ONE RETRIEVAL METHOD
+# HYBRID + CROSS-ENCODER SCORE FUSION
 # --------------------------------------------------
 
+def hybrid_fusion_search(query, hybrid, reranker, alpha):
+
+    candidates = hybrid.hybrid_search(
+        query,
+        top_k=CANDIDATE_K,
+        candidate_k=CANDIDATE_K
+    )
+
+    reranked = reranker.rerank(
+        query,
+        candidates,
+        top_k=CANDIDATE_K
+    )
+
+    reranker_scores = {
+        item["chunk_id"]: item["reranker_score"]
+        for item in reranked
+    }
+
+    rrf_scores = np.array(
+        [item["rrf_score"] for item in candidates],
+        dtype=float
+    )
+
+    ce_scores = np.array(
+        [
+            reranker_scores[item["chunk_id"]]
+            for item in candidates
+        ],
+        dtype=float
+    )
+
+    def normalize(scores):
+
+        score_range = scores.max() - scores.min()
+
+        if score_range == 0:
+            return np.zeros_like(scores)
+
+        return (scores - scores.min()) / score_range
+
+    normalized_rrf = normalize(rrf_scores)
+    normalized_ce = normalize(ce_scores)
+
+    fused_results = []
+
+    for index, candidate in enumerate(candidates):
+
+        result = candidate.copy()
+
+        result["fusion_score"] = (
+            alpha * normalized_rrf[index]
+            + (1 - alpha) * normalized_ce[index]
+        )
+
+        fused_results.append(result)
+
+    fused_results.sort(
+        key=lambda item: item["fusion_score"],
+        reverse=True
+    )
+
+    return fused_results[:TOP_K]
+
+
+# --------------------------------------------------
+# EVALUATION HELPERS
+# --------------------------------------------------
+
+def calculate_average(values):
+
+    valid_values = [
+        value for value in values
+        if value is not None
+    ]
+
+    if not valid_values:
+        return None
+
+    return sum(valid_values) / len(valid_values)
+
+
 def evaluate_method(
-    name,
+    method_name,
     search_function,
     test_cases,
     mode
@@ -191,186 +279,124 @@ def evaluate_method(
 
     case_results = []
 
-    print(f"\nEvaluating: {name} | {mode}")
+    recalls = []
+    mrrs = []
+    ndcgs = []
+    latencies = []
 
-    for test_case in test_cases:
+    for index, test_case in enumerate(test_cases, start=1):
 
-        query_data = prepare_query(test_case, mode)
+        query_info = prepare_query(test_case, mode)
 
-        search_query = query_data["search_query"]
-        grades = get_relevant_grades(test_case)
+        search_query = query_info["search_query"]
 
         start_time = time.perf_counter()
 
         retrieved_results = search_function(search_query)
 
-        latency = (
+        latency_ms = (
             time.perf_counter() - start_time
         ) * 1000
 
-        recall = calculate_recall(
-            retrieved_results,
-            grades
-        )
+        grades = get_relevant_grades(test_case)
 
-        mrr = calculate_mrr(
-            retrieved_results,
-            grades
-        )
+        recall = calculate_recall(retrieved_results, grades)
+        mrr = calculate_mrr(retrieved_results, grades)
+        ndcg = calculate_ndcg(retrieved_results, grades)
 
-        ndcg = calculate_ndcg(
-            retrieved_results,
-            grades
-        )
+        recalls.append(recall)
+        mrrs.append(mrr)
+        ndcgs.append(ndcg)
+        latencies.append(latency_ms)
 
         case_result = {
-            "id": test_case["id"],
-            "category": test_case["category"],
-            "expected_behavior": test_case["expected_behavior"],
-
-            **query_data,
-
-            "retrieved_chunks": [
-                result["chunk_id"]
-                for result in retrieved_results
-            ],
-
+            "case_id": test_case["id"],
+            "query": test_case["query"],
+            "search_query": search_query,
+            "contextualized_query": query_info["contextualized_query"],
+            "was_contextualized": query_info["was_contextualized"],
+            "was_expanded": query_info["was_expanded"],
             "recall": recall,
             "mrr": mrr,
             "ndcg": ndcg,
-            "latency_ms": latency
+            "latency_ms": latency_ms,
+            "retrieved_chunks": [
+                {
+                    "chunk_id": item["chunk_id"],
+                    "title": item.get("title", ""),
+                    "score": float(
+                        item.get(
+                            "fusion_score",
+                            item.get(
+                                "reranker_score",
+                                item.get(
+                                    "rrf_score",
+                                    item.get("score", 0.0)
+                                )
+                            )
+                        )
+                    )
+                }
+                for item in retrieved_results
+            ]
         }
 
         case_results.append(case_result)
 
         print(
+            f"  [{index}/{len(test_cases)}] "
             f"{test_case['id']} | "
             f"Recall: {recall if recall is not None else 'N/A'} | "
             f"MRR: {mrr if mrr is not None else 'N/A'} | "
-            f"nDCG: {ndcg if ndcg is not None else 'N/A'}"
+            f"nDCG: {ndcg if ndcg is not None else 'N/A'} | "
+            f"{latency_ms:.2f} ms"
         )
 
-    evaluable_cases = [
-        result
-        for result in case_results
-        if result["recall"] is not None
-    ]
-
-    metrics = {
-
-        "Recall@5": (
-            float(np.mean([
-                result["recall"]
-                for result in evaluable_cases
-            ]))
-            if evaluable_cases else None
-        ),
-
-        "MRR": (
-            float(np.mean([
-                result["mrr"]
-                for result in evaluable_cases
-            ]))
-            if evaluable_cases else None
-        ),
-
-        "nDCG@5": (
-            float(np.mean([
-                result["ndcg"]
-                for result in evaluable_cases
-            ]))
-            if evaluable_cases else None
-        ),
-
-        "Average latency (ms)": float(np.mean([
-            result["latency_ms"]
-            for result in case_results
-        ])),
-
-        "Evaluated cases": len(evaluable_cases),
-        "Total cases": len(test_cases)
-    }
-
-    print(f"\n{name} | {mode} Summary:")
-
-    print(f"Recall@5: {metrics['Recall@5']}")
-    print(f"MRR: {metrics['MRR']}")
-    print(f"nDCG@5: {metrics['nDCG@5']}")
-
-    print(
-        f"Average latency: "
-        f"{metrics['Average latency (ms)']:.2f} ms"
-    )
-
     return {
-        "metrics": metrics,
+        "recall": calculate_average(recalls),
+        "mrr": calculate_average(mrrs),
+        "ndcg": calculate_average(ndcgs),
+        "latency_ms": calculate_average(latencies),
         "per_case": case_results
     }
 
 
 # --------------------------------------------------
-# CATEGORY-WISE EVALUATION
+# CATEGORY METRICS
 # --------------------------------------------------
 
 def calculate_category_metrics(case_results):
 
     categories = {}
 
-    for result in case_results:
+    for case in case_results:
 
-        category = result["category"]
+        category = case.get("category", "Uncategorized")
 
         if category not in categories:
-            categories[category] = []
+            categories[category] = {
+                "recalls": [],
+                "mrrs": [],
+                "ndcgs": []
+            }
 
-        categories[category].append(result)
+        if case["recall"] is not None:
+            categories[category]["recalls"].append(case["recall"])
 
-    category_metrics = {}
+        if case["mrr"] is not None:
+            categories[category]["mrrs"].append(case["mrr"])
 
-    for category, results in categories.items():
+        if case["ndcg"] is not None:
+            categories[category]["ndcgs"].append(case["ndcg"])
 
-        evaluable = [
-            result
-            for result in results
-            if result["recall"] is not None
-        ]
-
-        category_metrics[category] = {
-
-            "Recall@5": (
-                float(np.mean([
-                    result["recall"]
-                    for result in evaluable
-                ]))
-                if evaluable else None
-            ),
-
-            "MRR": (
-                float(np.mean([
-                    result["mrr"]
-                    for result in evaluable
-                ]))
-                if evaluable else None
-            ),
-
-            "nDCG@5": (
-                float(np.mean([
-                    result["ndcg"]
-                    for result in evaluable
-                ]))
-                if evaluable else None
-            ),
-
-            "Average latency (ms)": float(np.mean([
-                result["latency_ms"]
-                for result in results
-            ])),
-
-            "Evaluated cases": len(evaluable),
-            "Total cases": len(results)
+    return {
+        category: {
+            "recall": calculate_average(values["recalls"]),
+            "mrr": calculate_average(values["mrrs"]),
+            "ndcg": calculate_average(values["ndcgs"])
         }
-
-    return category_metrics
+        for category, values in categories.items()
+    }
 
 
 # --------------------------------------------------
@@ -381,16 +407,16 @@ def main():
 
     test_cases = load_test_cases()
 
-    print("=" * 95)
-    print("CHATBOT RETRIEVAL EVALUATION")
-    print("=" * 95)
-
-    print(f"Loaded {len(test_cases)} chatbot test cases.")
+    print(f"Loaded {len(test_cases)} chatbot evaluation cases.")
 
     print("\nLoading hybrid retriever...")
 
     hybrid = HybridRetriever()
     sparse = hybrid.sparse_retriever
+
+    print("\nLoading cross-encoder reranker...")
+
+    reranker = Reranker()
 
     print("\nAll retrieval components initialized.")
 
@@ -414,6 +440,30 @@ def main():
             query,
             top_k=TOP_K,
             candidate_k=CANDIDATE_K
+        ),
+
+        "Hybrid + Reranker": lambda query: reranker.rerank(
+            query,
+            hybrid.hybrid_search(
+                query,
+                top_k=CANDIDATE_K,
+                candidate_k=CANDIDATE_K
+            ),
+            top_k=TOP_K
+        ),
+
+        "Hybrid + 50:50 Fusion": lambda query: hybrid_fusion_search(
+            query,
+            hybrid,
+            reranker,
+            alpha=0.50
+        ),
+
+        "Hybrid + 70:30 Fusion": lambda query: hybrid_fusion_search(
+            query,
+            hybrid,
+            reranker,
+            alpha=0.70
         )
     }
 
@@ -439,6 +489,8 @@ def main():
 
         for name, search_function in retrieval_methods.items():
 
+            print(f"\nEvaluating: {name}")
+
             results[mode][name] = evaluate_method(
                 name,
                 search_function,
@@ -451,130 +503,54 @@ def main():
     # --------------------------------------------------
 
     print("\n" + "=" * 100)
-    print("THREE-WAY RETRIEVAL COMPARISON")
+    print("SIX-WAY RETRIEVAL COMPARISON")
     print("=" * 100)
 
     print(
         f"{'Mode':<27}"
-        f"{'Method':<12}"
+        f"{'Method':<27}"
         f"{'Recall@5':>12}"
-        f"{'MRR':>12}"
+        f"{'MRR@5':>12}"
         f"{'nDCG@5':>12}"
-        f"{'Latency(ms)':>15}"
+        f"{'Latency':>12}"
     )
 
-    def display(value):
-
-        return (
-            f"{value:.4f}"
-            if value is not None
-            else "N/A"
-        )
+    print("-" * 102)
 
     for mode, methods in results.items():
 
         for name, result in methods.items():
-
-            metrics = result["metrics"]
 
             print(
                 f"{mode:<27}"
-                f"{name:<12}"
-                f"{display(metrics['Recall@5']):>12}"
-                f"{display(metrics['MRR']):>12}"
-                f"{display(metrics['nDCG@5']):>12}"
-                f"{metrics['Average latency (ms)']:>15.2f}"
+                f"{name:<27}"
+                f"{result['recall'] if result['recall'] is not None else 0:>12.4f}"
+                f"{result['mrr'] if result['mrr'] is not None else 0:>12.4f}"
+                f"{result['ndcg'] if result['ndcg'] is not None else 0:>12.4f}"
+                f"{result['latency_ms']:>10.2f} ms"
             )
-
-    # --------------------------------------------------
-    # CATEGORY-WISE RESULTS
-    # --------------------------------------------------
-
-    print("\n" + "=" * 95)
-    print("CATEGORY-WISE RETRIEVAL PERFORMANCE")
-    print("=" * 95)
-
-    for mode, methods in results.items():
-
-        print(f"\n{mode} Queries:")
-
-        for name, result in methods.items():
-
-            print(f"\n  {name}:")
-
-            category_metrics = calculate_category_metrics(
-                result["per_case"]
-            )
-
-            for category, metrics in category_metrics.items():
-
-                recall = metrics["Recall@5"]
-
-                recall_display = (
-                    f"{recall:.4f}"
-                    if recall is not None
-                    else "N/A"
-                )
-
-                print(
-                    f"    {category:<15} "
-                    f"Recall@5: {recall_display} | "
-                    f"Cases: {metrics['Evaluated cases']}/"
-                    f"{metrics['Total cases']}"
-                )
 
     # --------------------------------------------------
     # SAVE RESULTS
     # --------------------------------------------------
 
-    output_data = {
-
+    output = {
         "configuration": {
             "top_k": TOP_K,
             "candidate_k": CANDIDATE_K,
-            "total_test_cases": len(test_cases),
             "evaluation_modes": evaluation_modes,
-            "retrieval_methods": list(retrieval_methods.keys())
+            "retrieval_methods": list(retrieval_methods.keys()),
+            "fusion_weights": FUSION_WEIGHTS
         },
-
-        "results": {}
+        "results": results
     }
 
-    for mode, methods in results.items():
-
-        output_data["results"][mode] = {}
-
-        for name, result in methods.items():
-
-            output_data["results"][mode][name] = {
-
-                "metrics": result["metrics"],
-
-                "category_metrics": calculate_category_metrics(
-                    result["per_case"]
-                ),
-
-                "per_case": result["per_case"]
-            }
-
     with open(OUTPUT_PATH, "w", encoding="utf-8") as file:
+        json.dump(output, file, indent=2)
 
-        json.dump(
-            output_data,
-            file,
-            indent=4
-        )
+    print("\nResults saved to:")
+    print(OUTPUT_PATH)
 
-    print("\n" + "=" * 95)
-    print("EVALUATION COMPLETED")
-    print("=" * 95)
-
-    print(f"\nResults saved to: {OUTPUT_PATH}")
-
-
-# --------------------------------------------------
-# ENTRY POINT
-# --------------------------------------------------
 
 if __name__ == "__main__":
     main()

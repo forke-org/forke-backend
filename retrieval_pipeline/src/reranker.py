@@ -20,10 +20,15 @@ class Reranker:
         Rerank retrieved chunks using query-document relevance.
         """
 
-        pairs = [
-            (query, candidate["text"])
-            for candidate in candidates
-        ]
+        pairs = []
+
+        for candidate in candidates:
+            text_to_score = (
+                candidate.get("breadcrumb", "") + "\n\n" + candidate["text"]
+                if candidate.get("breadcrumb")
+                else candidate.get("title", "") + "\n\n" + candidate["text"]
+            )
+            pairs.append((query, text_to_score))
 
         scores = self.model.predict(pairs)
 
