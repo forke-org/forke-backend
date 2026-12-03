@@ -1,0 +1,132 @@
+
+{
+  "queries": [
+    {
+      "query": "How do developers earn money on Forke?",
+      "relevant_chunks": [
+        {"chunk_id": "welcome#intro", "relevance": 3},
+        {"chunk_id": "welcome#overview", "relevance": 3},
+        {"chunk_id": "core-concepts#escrow", "relevance": 2},
+        {"chunk_id": "escrow-system#upi-payout", "relevance": 3},
+        {"chunk_id": "escrow-system#escrow-lifecycle", "relevance": 3}
+      ]
+    },
+    {
+      "query": "What happens after a developer claims a task?",
+      "relevant_chunks": [
+        {"chunk_id": "for-developers#your-journey", "relevance": 3},
+        {"chunk_id": "claiming-a-task#soft-reservation", "relevance": 3},
+        {"chunk_id": "claiming-a-task#activating-a-claim", "relevance": 3},
+        {"chunk_id": "claiming-a-task#task-lifecycle", "relevance": 2}
+      ]
+    },
+    {
+      "query": "How can founders post a task on Forke?",
+      "relevant_chunks": [
+        {"chunk_id": "for-founders#apply-get-approved", "relevance": 3},
+        {"chunk_id": "for-founders#post-a-task", "relevance": 3}
+      ]
+    },
+    {
+      "query": "How does Forke review submitted pull requests?",
+      "relevant_chunks": [
+        {"chunk_id": "review-pipeline#intro", "relevance": 3},
+        {"chunk_id": "review-pipeline#the-four-layers-layer-1-automated-validation", "relevance": 3},
+        {"chunk_id": "review-pipeline#layer-2-context-assembly", "relevance": 2},
+        {"chunk_id": "review-pipeline#layer-3-ai-review", "relevance": 3},
+        {"chunk_id": "review-pipeline#layer-4-risk-scoring", "relevance": 3},
+        {"chunk_id": "submitting-a-pr#after-you-submit", "relevance": 3},
+        {"chunk_id": "for-founders#review-approve", "relevance": 2}
+      ]
+    },
+    {
+      "query": "How do developers earn XP and level up?",
+      "relevant_chunks": [
+        {"chunk_id": "xp-system#earning-xp", "relevance": 3},
+        {"chunk_id": "xp-system#base-xp-by-budget", "relevance": 3},
+        {"chunk_id": "xp-system#streaks-bonuses", "relevance": 2},
+        {"chunk_id": "levels-and-unlocks#the-five-tiers", "relevance": 2}
+      ]
+    },
+    {
+      "query": "What factors determine a developer's trust score?",
+      "relevant_chunks": [
+        {"chunk_id": "trust-score#what-it-measures", "relevance": 3},
+        {"chunk_id": "trust-score#factors", "relevance": 3}
+      ]
+    },
+    {
+      "query": "What are the requirements for claiming a bounty?",
+      "relevant_chunks": [
+        {"chunk_id": "core-concepts#3d-access", "relevance": 3},
+        {"chunk_id": "browsing-the-feed#how-the-feed-is-built", "relevance": 3},
+        {"chunk_id": "skill-tracks#how-tags-gate-tasks", "relevance": 2},
+        {"chunk_id": "trust-score#what-it-measures", "relevance": 2}
+      ]
+    },
+    {
+      "query": "How does Forke connect to GitHub and manage developer branches?",
+      "relevant_chunks": [
+        {"chunk_id": "for-developers#sign-up-connect-github", "relevance": 3},
+        {"chunk_id": "github-connection#why-github", "relevance": 3},
+        {"chunk_id": "github-connection#mirror-branch-model", "relevance": 3},
+        {"chunk_id": "branch-workflow#where-you-work", "relevance": 2}
+      ]
+    },
+    {
+      "query": "How should developers submit their completed work?",
+      "relevant_chunks": [
+        {"chunk_id": "core-concepts#pr-submission", "relevance": 3},
+        {"chunk_id": "submitting-a-pr#forke-submission-md", "relevance": 3},
+        {"chunk_id": "submitting-a-pr#after-you-submit", "relevance": 3},
+        {"chunk_id": "branch-workflow#three-principles", "relevance": 2}
+      ]
+    },
+    {
+      "query": "What commission does Forke charge founders?",
+      "relevant_chunks": [
+        {"chunk_id": "for-founders#pricing-commission", "relevance": 3},
+        {"chunk_id": "escrow-system#upi-payout", "relevance": 2}
+      ]
+    },
+    {
+      "query": "How does the 20-minute task reservation work?",
+      "relevant_chunks": [
+        {"chunk_id": "claiming-a-task#intro", "relevance": 2},
+        {"chunk_id": "claiming-a-task#soft-reservation", "relevance": 3},
+        {"chunk_id": "claiming-a-task#activating-a-claim", "relevance": 3},
+        {"chunk_id": "claiming-a-task#queue-fast-fail", "relevance": 2}
+      ]
+    },
+    {
+      "query": "What information appears on a developer's public profile?",
+      "relevant_chunks": [
+        {"chunk_id": "profile#your-public-profile", "relevance": 3},
+        {"chunk_id": "profile#what-s-on-it", "relevance": 3},
+        {"chunk_id": "core-concepts#proof-of-work", "relevance": 2}
+      ]
+    },
+    {
+      "query": "What happens when a founder approves a developer's submission?",
+      "relevant_chunks": [
+        {"chunk_id": "for-founders#review-approve", "relevance": 3},
+        {"chunk_id": "verdict-card#approve-or-request-changes", "relevance": 3},
+        {"chunk_id": "escrow-system#escrow-lifecycle", "relevance": 3},
+        {"chunk_id": "escrow-system#upi-payout", "relevance": 2}
+      ]
+    },
+    {
+      "query": "Which technical skill tracks and tiers are available?",
+      "relevant_chunks": [
+        {"chunk_id": "skill-tracks#tracks-tiers", "relevance": 3},
+        {"chunk_id": "skill-tracks#how-tags-gate-tasks", "relevance": 2}
+      ]
+    },
+    {
+      "query": "How can developers contact Forke support?",
+      "relevant_chunks": [
+        {"chunk_id": "getting-support#contact-us", "relevance": 3}
+      ]
+    }
+  ]
+}

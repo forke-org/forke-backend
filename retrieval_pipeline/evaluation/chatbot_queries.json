@@ -1,0 +1,217 @@
+{
+  "test_cases": [
+    {
+      "id": "CB01",
+      "category": "paraphrased",
+      "conversation_history": [],
+      "query": "How do I get paid for completing work on Forke?",
+      "expected_answer": "Developers earn money by completing tasks and submitting their work as pull requests. The founder deposits the task budget into escrow before work begins. Once the founder approves the completed work, escrow release is triggered and the payment is automatically sent to the developer's configured UPI ID. Developers receive the full task budget.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "welcome#intro",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "welcome#overview",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "core-concepts#escrow",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "escrow-system#escrow-lifecycle",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "escrow-system#upi-payout",
+          "relevance": 3
+        }
+      ],
+      "expected_behavior": "answer"
+    },
+    {
+      "id": "CB02",
+      "category": "paraphrased",
+      "conversation_history": [],
+      "query": "If I reserve a task, does that mean nobody else can take it?",
+      "expected_answer": "No. Claiming a task creates a 20-minute soft reservation, not exclusive ownership. Other developers can still see that it is reserved. You must activate your claim within those 20 minutes by creating a branch, making your first commit, opening a draft PR, or pressing 'I'm Working'. Once activated, the task locks to you.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "claiming-a-task#soft-reservation",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "claiming-a-task#activating-a-claim",
+          "relevance": 3
+        }
+      ],
+      "expected_behavior": "answer"
+    },
+    {
+      "id": "CB03",
+      "category": "multi_part",
+      "conversation_history": [],
+      "query": "What affects my trust score, and does it determine which tasks I can claim?",
+      "expected_answer": "Trust score reflects reliability rather than coding skill. Factors include task completion rate, deadline consistency, client ratings, fast first submission, AI review score consistency, abandonment after activation and repeated revision requests. Trust score is one of the three task-access gates, alongside platform level and skill tier.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "trust-score#what-it-measures",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "trust-score#factors",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "core-concepts#3d-access",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "browsing-the-feed#how-the-feed-is-built",
+          "relevance": 2
+        }
+      ],
+      "expected_behavior": "answer"
+    },
+    {
+      "id": "CB04",
+      "category": "multi_part",
+      "conversation_history": [],
+      "query": "What happens if my submission fails the checks, and what if the founder asks me to make changes?",
+      "expected_answer": "If a submission fails automated checks, it is automatically rejected and no escrow moves. If the founder requests changes, the developer can revise and resubmit. Escrow remains held until the work receives a clean approval.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "refunds-and-disputes#when-work-is-rejected",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "escrow-system#escrow-lifecycle",
+          "relevance": 2
+        }
+      ],
+      "expected_behavior": "answer"
+    },
+    {
+      "id": "CB05",
+      "category": "follow_up",
+      "conversation_history": [
+        {
+          "role": "user",
+          "content": "I claimed a task and received a 20-minute reservation. How do I activate it?"
+        },
+        {
+          "role": "assistant",
+          "content": "You can activate it by creating a branch, making your first commit, opening a draft PR, or pressing I'm Working."
+        }
+      ],
+      "query": "What happens if I don't do that within the 20 minutes?",
+      "expected_answer": "If you don't activate the claim within 20 minutes, your soft reservation expires and the next developer in the warm queue gets their turn.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "claiming-a-task#soft-reservation",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "claiming-a-task#queue-fast-fail",
+          "relevance": 3
+        }
+      ],
+      "expected_behavior": "answer"
+    },
+    {
+      "id": "CB06",
+      "category": "follow_up",
+      "conversation_history": [
+        {
+          "role": "user",
+          "content": "How much commission does Forke charge founders?"
+        },
+        {
+          "role": "assistant",
+          "content": "Forke charges founders a flat 10% platform commission."
+        }
+      ],
+      "query": "Does that amount get deducted from the developer's task budget?",
+      "expected_answer": "No. The founder pays the 10% commission in addition to the task budget. The developer receives the full task budget. For example, a Rs 500 task costs the founder Rs 550, and the developer receives Rs 500.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "for-founders#pricing-commission",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "escrow-system#upi-payout",
+          "relevance": 3
+        }
+      ],
+      "expected_behavior": "answer"
+    },
+    {
+      "id": "CB07",
+      "category": "unanswerable",
+      "conversation_history": [],
+      "query": "What exact percentage of my trust score comes from meeting deadlines?",
+      "expected_answer": "Deadline consistency is a positive factor in Forke's trust-score calculation. However, the documentation does not specify its exact percentage or numerical weight, so that value cannot be determined from the available information.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "trust-score#factors",
+          "relevance": 3
+        },
+        {
+          "chunk_id": "trust-score#what-it-measures",
+          "relevance": 2
+        }
+      ],
+      "expected_behavior": "abstain"
+    },
+    {
+      "id": "CB08",
+      "category": "unanswerable",
+      "conversation_history": [],
+      "query": "How many business days does Forke take to process a refund?",
+      "expected_answer": "The documentation does not specify a refund-processing timeline in business days. For clarification about a specific refund, contact Forke Support through the in-app Support page or email support@forke.space.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "refunds-and-disputes#when-work-is-rejected",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "refunds-and-disputes#disputes",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "getting-support#contact-us",
+          "relevance": 2
+        }
+      ],
+      "expected_behavior": "abstain"
+    },
+    {
+      "id": "CB09",
+      "category": "ambiguous",
+      "conversation_history": [],
+      "query": "Can I access it at level 3?",
+      "expected_answer": "Could you clarify what you're trying to access? Are you referring to claiming a task, unlocking a platform feature, or accessing a payout tier?",
+      "relevant_chunks": [],
+      "expected_behavior": "clarify"
+    },
+    {
+      "id": "CB10",
+      "category": "ambiguous",
+      "conversation_history": [],
+      "query": "Am I eligible to claim this task?",
+      "expected_answer": "Forke checks three conditions before allowing someone to claim a task: platform level, skill tier and trust score. Could you share the task's eligibility requirements along with your current level, relevant skill tier and trust score? I can help you check whether you meet all three.",
+      "relevant_chunks": [
+        {
+          "chunk_id": "core-concepts#3d-access",
+          "relevance": 2
+        },
+        {
+          "chunk_id": "browsing-the-feed#how-the-feed-is-built",
+          "relevance": 2
+        }
+      ],
+      "expected_behavior": "clarify"
+    }
+  ]
+}

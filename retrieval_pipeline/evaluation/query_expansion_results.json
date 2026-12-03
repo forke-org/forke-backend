@@ -1,0 +1,423 @@
+{
+    "summary": {
+        "Dense Original": {
+            "Recall@5": 0.6266666666666667,
+            "MRR": 0.7633333333333333,
+            "nDCG@5": 0.6415064006755091,
+            "Average latency (ms)": 25.15794443897903
+        },
+        "Dense Expanded": {
+            "Recall@5": 0.6369841269841269,
+            "MRR": 0.8666666666666667,
+            "nDCG@5": 0.6802182929298265,
+            "Average latency (ms)": 16.336408412704866
+        }
+    },
+    "per_query_results": [
+        {
+            "query": "How do developers earn money on Forke?",
+            "Dense Original": {
+                "recall": 0.4,
+                "mrr": 1.0,
+                "ndcg": 0.5979795890554701,
+                "retrieved_chunks": [
+                    "welcome#intro",
+                    "welcome#overview",
+                    "welcome#why-forke-exists",
+                    "for-founders#pricing-commission",
+                    "for-developers#your-journey"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.4,
+                "mrr": 0.5,
+                "ndcg": 0.38923743011367357,
+                "retrieved_chunks": [
+                    "for-developers#your-journey",
+                    "welcome#overview",
+                    "welcome#two-sides-of-the-marketplace",
+                    "welcome#intro",
+                    "for-founders#pricing-commission"
+                ]
+            }
+        },
+        {
+            "query": "What happens after a developer claims a task?",
+            "Dense Original": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.4010232150712054,
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "welcome#two-sides-of-the-marketplace",
+                    "for-developers#your-journey",
+                    "claiming-a-task#queue-fast-fail",
+                    "claiming-a-task#intro"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.4010232150712054,
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "claiming-a-task#intro",
+                    "for-developers#your-journey",
+                    "claiming-a-task#queue-fast-fail",
+                    "for-developers#keep-reading"
+                ]
+            }
+        },
+        {
+            "query": "How can founders post a task on Forke?",
+            "Dense Original": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 0.8503449055347546,
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "welcome#overview",
+                    "for-developers#your-journey",
+                    "welcome#two-sides-of-the-marketplace",
+                    "for-founders#apply-get-approved"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 0.9197207891481876,
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "for-developers#your-journey",
+                    "for-founders#apply-get-approved",
+                    "welcome#overview",
+                    "welcome#two-sides-of-the-marketplace"
+                ]
+            }
+        },
+        {
+            "query": "How does Forke review submitted pull requests?",
+            "Dense Original": {
+                "recall": 0.0,
+                "mrr": 0.0,
+                "ndcg": 0.0,
+                "retrieved_chunks": [
+                    "submitting-a-pr#forke-submission-md",
+                    "core-concepts#pr-submission",
+                    "welcome#the-core-loop-three-principles",
+                    "github-connection#mirror-branch-model",
+                    "branch-workflow#stay-in-scope"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.5714285714285714,
+                "mrr": 1.0,
+                "ndcg": 0.7025461067839258,
+                "retrieved_chunks": [
+                    "submitting-a-pr#after-you-submit",
+                    "submitting-a-pr#forke-submission-md",
+                    "review-pipeline#the-four-layers-layer-1-automated-validation",
+                    "review-pipeline#layer-2-context-assembly",
+                    "review-pipeline#layer-4-risk-scoring"
+                ]
+            }
+        },
+        {
+            "query": "How do developers earn XP and level up?",
+            "Dense Original": {
+                "recall": 0.25,
+                "mrr": 0.2,
+                "ndcg": 0.1905874946683291,
+                "retrieved_chunks": [
+                    "for-developers#keep-reading",
+                    "for-developers#tips-for-your-first-task",
+                    "levels-and-unlocks#prestige",
+                    "levels-and-unlocks#level-unlocks",
+                    "xp-system#earning-xp"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.0,
+                "mrr": 0.0,
+                "ndcg": 0.0,
+                "retrieved_chunks": [
+                    "for-developers#keep-reading",
+                    "for-developers#tips-for-your-first-task",
+                    "for-developers#your-journey",
+                    "levels-and-unlocks#level-unlocks",
+                    "welcome#two-sides-of-the-marketplace"
+                ]
+            }
+        },
+        {
+            "query": "What factors determine a developer's trust score?",
+            "Dense Original": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 1.0,
+                "retrieved_chunks": [
+                    "trust-score#factors",
+                    "trust-score#what-it-measures",
+                    "core-concepts#3d-access",
+                    "for-developers#tips-for-your-first-task",
+                    "review-pipeline#layer-3-ai-review"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 0.8772153153380492,
+                "retrieved_chunks": [
+                    "trust-score#factors",
+                    "core-concepts#3d-access",
+                    "for-developers#tips-for-your-first-task",
+                    "trust-score#what-it-measures",
+                    "profile#what-s-on-it"
+                ]
+            }
+        },
+        {
+            "query": "What are the requirements for claiming a bounty?",
+            "Dense Original": {
+                "recall": 0.5,
+                "mrr": 0.5,
+                "ndcg": 0.5014223103815486,
+                "retrieved_chunks": [
+                    "claiming-a-task#soft-reservation",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "for-developers#keep-reading",
+                    "browsing-the-feed#reading-a-bounty-card",
+                    "core-concepts#3d-access"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.7048392974917772,
+                "retrieved_chunks": [
+                    "core-concepts#3d-access",
+                    "for-developers#keep-reading",
+                    "claiming-a-task#soft-reservation",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "for-developers#your-journey"
+                ]
+            }
+        },
+        {
+            "query": "How does Forke connect to GitHub and manage developer branches?",
+            "Dense Original": {
+                "recall": 0.75,
+                "mrr": 1.0,
+                "ndcg": 0.920287093242588,
+                "retrieved_chunks": [
+                    "github-connection#why-github",
+                    "for-developers#sign-up-connect-github",
+                    "github-connection#mirror-branch-model",
+                    "welcome#overview",
+                    "branch-workflow#three-principles"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 0.9918887654809805,
+                "retrieved_chunks": [
+                    "github-connection#mirror-branch-model",
+                    "github-connection#why-github",
+                    "for-developers#sign-up-connect-github",
+                    "for-developers#your-journey",
+                    "branch-workflow#where-you-work"
+                ]
+            }
+        },
+        {
+            "query": "How should developers submit their completed work?",
+            "Dense Original": {
+                "recall": 0.25,
+                "mrr": 0.25,
+                "ndcg": 0.18599678243396148,
+                "retrieved_chunks": [
+                    "for-founders#post-a-task",
+                    "for-developers#tips-for-your-first-task",
+                    "for-developers#your-journey",
+                    "submitting-a-pr#after-you-submit",
+                    "welcome#overview"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.5989417232483166,
+                "retrieved_chunks": [
+                    "core-concepts#pr-submission",
+                    "for-developers#your-journey",
+                    "for-founders#post-a-task",
+                    "welcome#overview",
+                    "submitting-a-pr#forke-submission-md"
+                ]
+            }
+        },
+        {
+            "query": "What commission does Forke charge founders?",
+            "Dense Original": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.7871546029909718,
+                "retrieved_chunks": [
+                    "for-founders#pricing-commission",
+                    "welcome#why-forke-exists",
+                    "welcome#the-core-loop-three-principles",
+                    "platform-policies#code-of-conduct-legal-documents",
+                    "welcome#two-sides-of-the-marketplace"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.7871546029909718,
+                "retrieved_chunks": [
+                    "for-founders#pricing-commission",
+                    "welcome#two-sides-of-the-marketplace",
+                    "welcome#why-forke-exists",
+                    "welcome#the-core-loop-three-principles",
+                    "welcome#overview"
+                ]
+            }
+        },
+        {
+            "query": "How does the 20-minute task reservation work?",
+            "Dense Original": {
+                "recall": 0.75,
+                "mrr": 0.5,
+                "ndcg": 0.48344850085725477,
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "claiming-a-task#soft-reservation",
+                    "for-developers#your-journey",
+                    "claiming-a-task#intro",
+                    "claiming-a-task#queue-fast-fail"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.75,
+                "mrr": 0.5,
+                "ndcg": 0.6285829135575492,
+                "retrieved_chunks": [
+                    "claiming-a-task#task-lifecycle",
+                    "claiming-a-task#soft-reservation",
+                    "claiming-a-task#intro",
+                    "claiming-a-task#activating-a-claim",
+                    "for-developers#your-journey"
+                ]
+            }
+        },
+        {
+            "query": "What information appears on a developer's public profile?",
+            "Dense Original": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 1.0,
+                "retrieved_chunks": [
+                    "profile#what-s-on-it",
+                    "profile#your-public-profile",
+                    "core-concepts#proof-of-work",
+                    "for-developers#your-journey",
+                    "for-developers#keep-reading"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.3333333333333333,
+                "mrr": 1.0,
+                "ndcg": 0.541942129480027,
+                "retrieved_chunks": [
+                    "profile#what-s-on-it",
+                    "for-developers#tips-for-your-first-task",
+                    "for-developers#keep-reading",
+                    "trust-score#factors",
+                    "core-concepts#3d-access"
+                ]
+            }
+        },
+        {
+            "query": "What happens when a founder approves a developer's submission?",
+            "Dense Original": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.7043515158965542,
+                "retrieved_chunks": [
+                    "verdict-card#approve-or-request-changes",
+                    "for-founders#review-approve",
+                    "for-founders#apply-get-approved",
+                    "welcome#overview",
+                    "refunds-and-disputes#when-work-is-rejected"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 0.5,
+                "mrr": 1.0,
+                "ndcg": 0.7043515158965542,
+                "retrieved_chunks": [
+                    "verdict-card#approve-or-request-changes",
+                    "for-founders#review-approve",
+                    "submitting-a-pr#after-you-submit",
+                    "welcome#two-sides-of-the-marketplace",
+                    "welcome#overview"
+                ]
+            }
+        },
+        {
+            "query": "Which technical skill tracks and tiers are available?",
+            "Dense Original": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 1.0,
+                "retrieved_chunks": [
+                    "skill-tracks#tracks-tiers",
+                    "skill-tracks#how-tags-gate-tasks",
+                    "levels-and-unlocks#the-five-tiers",
+                    "browsing-the-feed#how-the-feed-is-built",
+                    "levels-and-unlocks#level-unlocks"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 0.95583058934618,
+                "retrieved_chunks": [
+                    "skill-tracks#tracks-tiers",
+                    "levels-and-unlocks#the-five-tiers",
+                    "skill-tracks#how-tags-gate-tasks",
+                    "levels-and-unlocks#level-unlocks",
+                    "browsing-the-feed#how-the-feed-is-built"
+                ]
+            }
+        },
+        {
+            "query": "How can developers contact Forke support?",
+            "Dense Original": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 1.0,
+                "retrieved_chunks": [
+                    "getting-support#contact-us",
+                    "refunds-and-disputes#disputes",
+                    "welcome#intro",
+                    "for-developers#sign-up-connect-github",
+                    "for-developers#your-journey"
+                ]
+            },
+            "Dense Expanded": {
+                "recall": 1.0,
+                "mrr": 1.0,
+                "ndcg": 1.0,
+                "retrieved_chunks": [
+                    "getting-support#contact-us",
+                    "for-developers#your-journey",
+                    "for-developers#sign-up-connect-github",
+                    "refunds-and-disputes#disputes",
+                    "welcome#the-core-loop-three-principles"
+                ]
+            }
+        }
+    ]
+}
