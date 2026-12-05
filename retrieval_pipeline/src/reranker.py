@@ -1,5 +1,3 @@
-from sentence_transformers import CrossEncoder
-
 from retrieval_pipeline.src.hybrid_retriever import HybridRetriever
 
 
@@ -9,6 +7,8 @@ MODEL_NAME = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 class Reranker:
 
     def __init__(self):
+        from sentence_transformers import CrossEncoder
+
         print("Loading cross-encoder model...")
 
         self.model = CrossEncoder(MODEL_NAME)

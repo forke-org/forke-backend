@@ -2,6 +2,31 @@
 import re
 
 
+_GREETING_EXACT_RE = re.compile(
+    r"^(?:"
+    r"hi|hello|hey|hii+|heyy+|hola|namaste|"
+    r"good\s+(?:morning|afternoon|evening)|"
+    r"thanks|thank\s+you|thx|ty|"
+    r"bye|goodbye|see\s+you|"
+    r"help|who\s+are\s+you|what\s+are\s+you|"
+    r"what\s+can\s+you\s+(?:do|help(?:\s+me)?\s+with)|"
+    r"how\s+can\s+you\s+help(?:\s+me)?"
+    r")(?:\s+(?:forke|bot|assistant))?$",
+    re.IGNORECASE,
+)
+
+
+def is_greeting_or_smalltalk(query):
+    """Return True only for pure greetings, thanks, farewells, or bot-help prompts."""
+    if not isinstance(query, str):
+        return False
+    normalized = re.sub(r"[!?.,:;\"'`~]+", " ", query).strip()
+    normalized = re.sub(r"\s+", " ", normalized)
+    if not normalized:
+        return False
+    return bool(_GREETING_EXACT_RE.fullmatch(normalized))
+
+
 def _get_history_text(history):
     """Extract conversation messages into searchable text."""
 
@@ -112,12 +137,17 @@ def contextualize_query(query, history=None):
         return contextualized
 
     has_context_reference = re.search(
-        r"\b(it|that|this|they|them|those|these)\b",
+        r"\b(it|that|this|they|them|those|these|its|their|there)\b",
         query,
         re.IGNORECASE
     )
+    has_followup_phrase = re.search(
+        r"^(?:and|also|or|what about|how about|what if|how much|does|do|is|are|can)\b",
+        query.strip(),
+        re.IGNORECASE,
+    ) and len(query.split()) <= 8
 
-    if has_context_reference:
+    if has_context_reference or has_followup_phrase:
         recent_messages = history[-4:]
 
         context_parts = []

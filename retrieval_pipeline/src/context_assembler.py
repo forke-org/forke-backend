@@ -1,5 +1,7 @@
 
+from contextlib import nullcontext
 import json
+import threading
 from pathlib import Path
 
 
@@ -12,6 +14,14 @@ DATASET_PATH = (
     / "processed"
     / "forke_dataset.json"
 )
+
+
+def _file_signature(path):
+    try:
+        stat = Path(path).stat()
+        return (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return None
 
 
 class ContextAssembler:
@@ -27,20 +37,39 @@ class ContextAssembler:
                 "max_context_chars must be a positive integer."
             )
 
-        if not DATASET_PATH.exists():
-            raise FileNotFoundError(
-                f"Dataset not found: {DATASET_PATH}"
-            )
-
         self.max_context_chars = max_context_chars
+        self._lock = threading.RLock()
+        self._dataset_sig = None
+        self.chunk_lookup = {}
+        self.reload()
 
-        with open(DATASET_PATH, "r", encoding="utf-8") as file:
-            chunks = json.load(file)
+    def reload(self):
+        """Reload chunk metadata lookup from the processed dataset."""
+        dataset_path = Path(DATASET_PATH)
+        with self._lock:
+            if not dataset_path.exists():
+                raise FileNotFoundError(
+                    f"Dataset not found: {dataset_path}"
+                )
 
-        self.chunk_lookup = {
-            chunk["chunk_id"]: chunk
-            for chunk in chunks
-        }
+            with open(dataset_path, "r", encoding="utf-8") as file:
+                chunks = json.load(file)
+
+            self.chunk_lookup = {
+                chunk["chunk_id"]: chunk
+                for chunk in chunks
+            }
+            self._dataset_sig = _file_signature(dataset_path)
+
+    def reload_if_needed(self):
+        """Reload chunk metadata if the processed dataset changed on disk."""
+        dataset_path = Path(DATASET_PATH)
+        with self._lock:
+            current_sig = _file_signature(dataset_path)
+            if current_sig != self._dataset_sig:
+                self.reload()
+                return True
+            return False
 
     def assemble_context(self, retrieved_chunks):
 
@@ -51,6 +80,10 @@ class ContextAssembler:
                 "has_context": False,
                 "reason": "No relevant information was retrieved."
             }
+
+        lock = getattr(self, "_lock", None)
+        with (lock if lock is not None else nullcontext()):
+            chunk_lookup = dict(self.chunk_lookup)
 
         context_parts = []
         sources = []
@@ -66,7 +99,7 @@ class ContextAssembler:
             if not chunk_id or chunk_id in seen_chunk_ids:
                 continue
 
-            chunk = self.chunk_lookup.get(chunk_id)
+            chunk = chunk_lookup.get(chunk_id)
 
             if not chunk:
                 continue

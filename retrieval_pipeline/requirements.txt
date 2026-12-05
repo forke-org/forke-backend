@@ -1,8 +1,12 @@
+boto3
 sentence-transformers
 rank-bm25
 numpy
 pytest
 google-genai
 python-dotenv
-
 groq
+pydantic
+fastapi
+uvicorn
+httpx

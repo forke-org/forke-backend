@@ -14,23 +14,55 @@ class TestDocumentLoader(unittest.TestCase):
 
     def test_llms_full_articles_keep_page_url_and_clean_text(self):
         text = (
+            "## 1. Platform Overview\n\nOverview body.\n\n---\n"
             "## 3. Core Technical Documentation\n\n"
             "### Page One\n- URL: https://www.forke.space/docs/page-one\n"
             "- Description: First page.\n\n<!-- Source: https://www.forke.space/docs/page-one -->\n"
             "> First page.\n\n# Page one\n\nBody one.\n\n---\nSource: https://www.forke.space/docs/page-one\n\n---\n"
             "### Page Two\n- URL: https://www.forke.space/docs/page-two\n"
             "- Description: Second page.\n\n> Second page.\n\n# Page two\n\nBody two.\n\n"
-            "---\nSource: https://www.forke.space/docs/page-two\n\n## 4. Engineering Articles\n\nOther.\n"
+            "---\nSource: https://www.forke.space/docs/page-two\n\n"
+            "## 4. Engineering Articles\n\n"
+            "### Blog Post\n- URL: https://www.forke.space/blogs/blog-post\n"
+            "- Author: The Forke Team\n\nBlog summary.\n\n"
+            "## 5. Official Endpoints\n\n- Privacy: https://www.forke.space/privacy\n"
         )
         docs = parse_documentation(text)
-        self.assertEqual([d["doc_id"] for d in docs], ["page-one", "page-two"])
-        self.assertEqual(docs[0]["title"], "Page One")
-        self.assertEqual(docs[1]["source_url"], "https://www.forke.space/docs/page-two")
+        doc_ids = [d["doc_id"] for d in docs]
+        self.assertIn("page-one", doc_ids)
+        self.assertIn("page-two", doc_ids)
+        self.assertIn("blog-blog-post", doc_ids)
+        self.assertIn("1-platform-overview", doc_ids)
+        self.assertIn("5-official-endpoints", doc_ids)
+
+        by_id = {d["doc_id"]: d for d in docs}
+        self.assertEqual(by_id["page-one"]["title"], "Page One")
+        self.assertEqual(by_id["page-two"]["source_url"], "https://www.forke.space/docs/page-two")
+        self.assertEqual(by_id["blog-blog-post"]["source_url"], "https://www.forke.space/blogs/blog-post")
+        self.assertIn("Blog summary.", by_id["blog-blog-post"]["text"])
+        self.assertIn("Overview body.", by_id["1-platform-overview"]["text"])
+        self.assertIn("https://www.forke.space/privacy", by_id["5-official-endpoints"]["text"])
         for d in docs:
-            for bad in ("<!--", "Source:", "- URL:", "## 4."):
+            for bad in ("<!--", "\nSource: http", "- URL: http", "- Description: "):
                 self.assertNotIn(bad, d["text"])
-        self.assertIn("Body one.", docs[0]["text"])
-        self.assertNotIn("Body two.", docs[0]["text"])
+        self.assertIn("Body one.", by_id["page-one"]["text"])
+        self.assertNotIn("Body two.", by_id["page-one"]["text"])
+
+    def test_non_docs_url_articles_are_ingested(self):
+        text = (
+            "### Privacy Policy\n"
+            "- URL: https://www.forke.space/privacy\n"
+            "- Description: Privacy rules.\n\n"
+            "# Privacy Policy\n\nWe store minimal account data.\n\n"
+            "### Terms of Service\n"
+            "- URL: https://www.forke.space/terms\n"
+            "- Description: Terms.\n\n"
+            "# Terms\n\nUse responsibly.\n"
+        )
+        docs = parse_documentation(text)
+        self.assertEqual([d["doc_id"] for d in docs], ["page-privacy", "page-terms"])
+        self.assertEqual(docs[0]["source_url"], "https://www.forke.space/privacy")
+        self.assertIn("minimal account data", docs[0]["text"])
 
     def test_helper_rag_parses_blogs_changelogs_and_public_pages(self):
         text = (
@@ -70,8 +102,35 @@ class TestDocumentLoader(unittest.TestCase):
             self.assertNotIn("- URL:", d["text"])
 
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_source_type_blocks_and_changelog_fragments_are_ingested(self):
+        text = (
+            "## 5. Published Changelog\n\n"
+            "### Release One\n"
+            "- URL: https://www.forke.space/changelog#release-one\n"
+            "- Type: published changelog\n\n"
+            "First release details.\n\n"
+            "### Release Two\n"
+            "- URL: https://www.forke.space/changelog#release-two\n"
+            "- Type: published changelog\n\n"
+            "Second release details.\n\n"
+            "---\n\n"
+            "Source: https://www.forke.space/privacy\n"
+            "Type: public page\n\n"
+            "# Privacy Policy\n\nWe do not store your raw IP.\n\n"
+            "---\n\n"
+            "Source: https://mail.forke.space/\n"
+            "Type: public page\n\n"
+            "# Forke Mail\n\nEmail API for developers.\n"
+        )
+        docs = parse_documentation(text)
+        by_id = {d["doc_id"]: d for d in docs}
+        self.assertIn("changelog-release-one", by_id)
+        self.assertIn("changelog-release-two", by_id)
+        self.assertIn("page-privacy", by_id)
+        self.assertIn("mail-home", by_id)
+        self.assertEqual(by_id["page-privacy"]["source_url"], "https://www.forke.space/privacy")
+        self.assertIn("do not store your raw IP", by_id["page-privacy"]["text"])
+        self.assertEqual(by_id["mail-home"]["source_url"], "https://mail.forke.space/")
 
 
 class TestFetchRetry(unittest.TestCase):
@@ -133,3 +192,7 @@ class TestFetchRetry(unittest.TestCase):
         opener = self._Opener([self._err(304)])
         self.assertEqual(fetch_conditional(opener=opener)["status"], 304)
         self.assertEqual(opener.calls, 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

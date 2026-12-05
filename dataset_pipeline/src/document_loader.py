@@ -41,6 +41,21 @@ def _clean_source_body(body):
     return body.strip()
 
 
+def _slugify(text, fallback="section"):
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return slug or fallback
+
+
+def _unique_doc_id(base_id, seen_ids):
+    candidate = base_id
+    counter = 2
+    while candidate in seen_ids:
+        candidate = f"{base_id}-{counter}"
+        counter += 1
+    seen_ids.add(candidate)
+    return candidate
+
+
 def _doc_id_for_url(url):
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower()
@@ -95,13 +110,78 @@ def _next_boundary(text, start, matches, index):
     return end
 
 
+def _strip_divider_lines(text):
+    lines = text.splitlines()
+    while lines and lines[0].strip() in {"", "---"}:
+        lines.pop(0)
+    while lines and lines[-1].strip() in {"", "---"}:
+        lines.pop()
+    return "\n".join(lines).strip()
+
+
+def _parse_overview_and_numbered_sections(text, entries, sources, documents, seen_ids):
+    """Capture top-level overview and numbered sections (e.g. ## 1., ## 2., ## 6.)
+    that sit outside ###/- URL: entries and Source:/Type: blocks."""
+    first_item_start = len(text)
+    if entries:
+        first_item_start = min(first_item_start, entries[0].start())
+    if sources:
+        first_item_start = min(first_item_start, sources[0].start())
+
+    sections = list(re.finditer(r"^## ([0-9]+\..+)$", text, re.M))
+    preamble_end = sections[0].start() if sections else first_item_start
+    preamble_end = min(preamble_end, first_item_start)
+    preamble = _strip_divider_lines(_clean_article_body(text[:preamble_end]))
+    preamble_body = re.sub(r"^#{1,6}\s+.+$", "", preamble, flags=re.M).strip()
+    if preamble_body:
+        heading_match = re.search(r"^#\s+(.+)$", preamble, re.M)
+        title = heading_match.group(1).strip() if heading_match else "Forke Overview"
+        documents.append({
+            "doc_id": _unique_doc_id("llms-overview", seen_ids),
+            "title": title,
+            "source_url": DOCS_URL,
+            "text": preamble,
+        })
+
+    for i, sec in enumerate(sections):
+        sec_end = sections[i + 1].start() if i + 1 < len(sections) else len(text)
+        for match in entries:
+            if sec.end() <= match.start() < sec_end:
+                sec_end = min(sec_end, match.start())
+                break
+        for match in sources:
+            if sec.end() <= match.start() < sec_end:
+                sec_end = min(sec_end, match.start())
+                break
+
+        raw_section = _strip_divider_lines(_clean_article_body(text[sec.start():sec_end]))
+        section_body = re.sub(r"^#{1,6}\s+.+$", "", raw_section, flags=re.M).strip()
+        if not section_body:
+            continue
+
+        heading = sec.group(1).strip()
+        documents.append({
+            "doc_id": _unique_doc_id(_slugify(heading), seen_ids),
+            "title": heading,
+            "source_url": DOCS_URL,
+            "text": raw_section,
+        })
+
+
 def parse_llms_full(text):
     """Parse Forke helper-rag.txt / llms-full.txt into citeable documents across
-    docs, published blogs, published changelogs, and public product/policy pages."""
+    overview sections, docs, published blogs, published changelogs, and public
+    product/policy pages."""
+    text = text.replace("\r\n", "\n")
     documents = []
     seen_ids = set()
 
     entries = list(ENTRY_RE.finditer(text))
+    sources = list(SOURCE_BLOCK_RE.finditer(text))
+
+    if entries or sources:
+        _parse_overview_and_numbered_sections(text, entries, sources, documents, seen_ids)
+
     for i, match in enumerate(entries):
         url = match.group("url").strip()
         body_end = _next_boundary(text, match.end(), entries, i)
@@ -122,7 +202,6 @@ def parse_llms_full(text):
             "text": body,
         })
 
-    sources = list(SOURCE_BLOCK_RE.finditer(text))
     for i, match in enumerate(sources):
         url = match.group("url").strip()
         block_type = match.group("type").strip()

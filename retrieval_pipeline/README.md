@@ -14,7 +14,7 @@ RAGService
     +-- RetrievalService
     |     +-- Query contextualization
     |     +-- Query expansion
-    |     +-- Dense retrieval (E5)
+    |     +-- Dense retrieval (Amazon Titan Text Embeddings V2)
     |     +-- Sparse retrieval (BM25)
     |     +-- Hybrid ranking (RRF)
     |     +-- Context assembly
@@ -29,20 +29,19 @@ Structured RAG Response
 
 ## Project Structure
 
-- src/embedder.py: Generates document and query embeddings.
+- src/embedder.py: Generates document and query embeddings using Amazon Titan Text Embeddings V2 (Bedrock).
 - src/sparse_retriever.py: BM25-based retrieval.
 - src/hybrid_retriever.py: Combines dense and sparse retrieval.
-- src/query_contextualizer.py: Resolves follow-up queries and expands queries.
+- src/query_contextualizer.py: Resolves follow-up queries, expands queries, and detects greetings.
 - src/context_assembler.py: Builds context from retrieved chunks.
-- src/retrieval_service.py: Coordinates retrieval.
+- src/retrieval_service.py: Coordinates retrieval and live reload checks.
 - src/index_updater.py: Synchronizes the vector index with the processed dataset.
 - src/rag_service.py: Orchestrates retrieval and generation.
-- src/llm/: LLM provider interface, Gemini implementation, schemas and generation service.
+- src/api.py: FastAPI HTTP microservice (`GET /health`, `POST /chat`, `POST /reload`) for the Go backend.
+- src/llm/: LLM provider interface, Groq and Gemini implementations, schemas and generation service.
 - evaluation/: Retrieval benchmarks and automated tests.
 
-The ingestion pipeline and processed dataset are maintained separately under dataset_pipeline/.
-
-
+The ingestion pipeline and processed dataset are maintained separately under `dataset_pipeline/`. Run `cd dataset_pipeline && python -m src.dataset_exporter` before starting `RAGService` for the first time.
 
 ## Installation
 
@@ -52,19 +51,27 @@ Run from the repository root:
 
 ## Environment Configuration
 
-Create a .env file in the repository root:
+Create a `.env` file in the repository root (see `.env.example`):
 
-    GEMINI_API_KEY=your_gemini_api_key
-    GEMINI_MODEL=your_gemini_model_name
+    AWS_REGION=us-east-1
+    AWS_ACCESS_KEY_ID=your_aws_access_key_id
+    AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
+    EMBEDDING_MODEL_ID=amazon.titan-embed-text-v2:0
+    TITAN_EMBED_DIMENSIONS=1024
 
-- GEMINI_API_KEY: API key generated through Google AI Studio.
-- GEMINI_MODEL: Gemini model identifier available to your API key.
+    GROQ_API_KEY=your_groq_api_key
+    GROQ_MODEL=openai/gpt-oss-120b
 
-Keep .env private. Never commit API keys or credentials. Use .env.example as a template.
+- AWS_* / EMBEDDING_MODEL_ID / TITAN_EMBED_DIMENSIONS: AWS Bedrock configuration for Amazon Titan Text Embeddings V2 (supports 256, 512, or 1024 dimensions; 8,192-token input limit).
+- GROQ_API_KEY (and optional GROQ_API_KEY_2, GROQ_API_KEY_3): API keys for the default `GroqProvider`.
+- GROQ_MODEL: Groq model identifier (defaults to `openai/gpt-oss-120b`).
+- GEMINI_API_KEY / GEMINI_MODEL: Optional, if instantiating `GeminiProvider` explicitly.
+
+Keep `.env` private. Never commit API keys or credentials. Use `.env.example` as a template.
 
 ## LLM Provider
 
-The generation layer uses a provider interface in src/llm/provider.py and a Gemini implementation in src/llm/gemini_provider.py.
+The generation layer uses a provider interface in `src/llm/provider.py` with `GroqProvider` (`src/llm/groq_provider.py`, default) and `GeminiProvider` (`src/llm/gemini_provider.py`).
 
 This separation allows another LLM provider to be integrated without changing the retrieval pipeline.
 
@@ -166,16 +173,16 @@ These results are from a preliminary 10-query evaluation set, with 9 queries car
 
 ## Generation Evaluation
 
-Run the generation evaluation when Gemini API quota is available:
+Run the generation evaluation when Groq API quota is available:
 
     python -m retrieval_pipeline.evaluation.evaluate_generation
 
-This evaluation makes live Gemini API requests and may consume API quota. Results are saved in the evaluation directory.
+This evaluation makes live LLM API requests and may consume API quota. Results are saved in the evaluation directory.
 
 ## Important Notes
 
-- The vector index is synchronized with the processed dataset when the hybrid retriever initializes.
-- The embedding model is intfloat/e5-base-v2.
-- The current LLM implementation uses Gemini.
-- The pipeline is a RAG component, not a standalone HTTP API server. The backend developer must integrate it into the chatbot application.
-- Retrieval and generation have been tested independently and together using an offline provider. Live generation evaluation remains dependent on Gemini API availability and quota.
+- The vector index is synchronized with the processed dataset when the hybrid retriever initializes, and `RetrievalService` automatically reloads updated `forke_dataset.json` and `embeddings.npz` files when `dataset_pipeline/scripts/run_sync.sh` updates them on disk.
+- The embedding model is `amazon.titan-embed-text-v2:0` (Amazon Titan Text Embeddings V2 via AWS Bedrock, 1024 dimensions by default).
+- The default LLM implementation uses `GroqProvider` (`openai/gpt-oss-120b`), with `GeminiProvider` available as an alternative.
+- A FastAPI HTTP server is provided in `src/api.py` (`uvicorn retrieval_pipeline.src.api:app`) for integration with the Go backend.
+- Retrieval and generation have been tested independently and together using offline providers. Live generation and Bedrock evaluation remain dependent on API credentials and quota.

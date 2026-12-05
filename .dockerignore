@@ -1,0 +1,16 @@
+.git/
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+retrieval_pipeline/data/embeddings.npz
+dataset_pipeline/data/processed/*
+!dataset_pipeline/data/processed/.gitkeep
+dataset_pipeline/data/raw/*
+!dataset_pipeline/data/raw/.gitkeep
+

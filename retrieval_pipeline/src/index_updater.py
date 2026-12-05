@@ -3,8 +3,15 @@ import os
 import tempfile
 from pathlib import Path
 
+from dotenv import load_dotenv
 import numpy as np
-from sentence_transformers import SentenceTransformer
+
+from retrieval_pipeline.src.embedder import (
+    DEFAULT_DIMENSIONS,
+    DEFAULT_MODEL_ID,
+    TitanTextEmbedder,
+    create_embedder,
+)
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -21,7 +28,19 @@ CHANGES_DIR = (
     ROOT_DIR / "dataset_pipeline" / "data" / "processed" / "changes"
 )
 
-MODEL_NAME = "intfloat/e5-base-v2"
+MODEL_NAME = DEFAULT_MODEL_ID
+
+
+def _default_model_tag():
+    load_dotenv()
+    provider = os.getenv("EMBEDDING_PROVIDER", "titan").strip().lower()
+    if provider == "e5":
+        return os.getenv("E5_MODEL_NAME", "intfloat/e5-base-v2").strip()
+    dims = int(os.getenv("TITAN_EMBED_DIMENSIONS", str(DEFAULT_DIMENSIONS)))
+    if provider == "local":
+        return f"local-hash-v1:{dims}"
+    model_id = (os.getenv("EMBEDDING_MODEL_ID") or DEFAULT_MODEL_ID).strip()
+    return f"{model_id}:{dims}"
 
 
 def load_dataset():
@@ -75,11 +94,12 @@ def read_change_operations():
     return operations
 
 
-def save_index(chunk_ids, embeddings, content_hashes):
-    """Atomically save vectors, IDs, and hashes."""
+def save_index(chunk_ids, embeddings, content_hashes, model_name=None):
+    """Atomically save vectors, IDs, hashes, and model metadata."""
     EMBEDDINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     temp_path = None
+    resolved_model = model_name or _default_model_tag()
 
     try:
         with tempfile.NamedTemporaryFile(
@@ -96,6 +116,7 @@ def save_index(chunk_ids, embeddings, content_hashes):
                 chunk_ids=np.asarray(chunk_ids, dtype=str),
                 embeddings=np.asarray(embeddings, dtype=np.float32),
                 content_hashes=np.asarray(content_hashes, dtype=str),
+                model_name=np.asarray([resolved_model], dtype=str),
             )
 
         os.replace(temp_path, EMBEDDINGS_PATH)
@@ -110,17 +131,17 @@ def sync_index(model=None):
     Synchronize dense embeddings with the current dataset.
 
     New or changed content is embedded.
-    Unchanged content reuses its existing vector.
+    Unchanged content reuses its existing vector (when the embedding model matches).
     Deleted chunks are excluded from the new index.
     """
     chunks = load_dataset()
     operations = read_change_operations()
 
-    if model is None:
-        model = SentenceTransformer(MODEL_NAME)
-
     current_ids = [chunk["chunk_id"] for chunk in chunks]
     current_hashes = [chunk["content_hash"] for chunk in chunks]
+
+    expected_model = getattr(model, "model_name", None) if model is not None else _default_model_tag()
+    passage_prefix = getattr(model, "passage_prefix", "")
 
     old_vectors = {}
     old_hashes = {}
@@ -137,29 +158,56 @@ def sync_index(model=None):
             if old_embeddings.ndim != 2:
                 raise ValueError("Existing embeddings must be a 2D matrix.")
 
-            old_vectors = {
-                chunk_id: old_embeddings[index]
-                for index, chunk_id in enumerate(old_ids)
-            }
+            saved_model = (
+                str(saved["model_name"].astype(str).tolist()[0])
+                if "model_name" in saved.files and len(saved["model_name"]) > 0
+                else None
+            )
 
-            if "content_hashes" in saved.files:
-                saved_hashes = saved["content_hashes"].astype(str).tolist()
+            saved_dims = old_embeddings.shape[1]
+            expected_dims = getattr(model, "dimensions", None) if model is not None else None
+            if (
+                model is None
+                and os.getenv("EMBEDDING_PROVIDER", "titan").strip().lower() in {"", "titan", "bedrock", "local"}
+                and os.getenv("TITAN_EMBED_DIMENSIONS")
+            ):
+                expected_dims = int(os.getenv("TITAN_EMBED_DIMENSIONS"))
 
-                if len(saved_hashes) != len(old_ids):
-                    raise ValueError("Existing index has mismatched IDs and hashes.")
-
-                old_hashes = dict(zip(old_ids, saved_hashes))
-
-            elif old_ids == current_ids:
-                # One-time migration: preserve the existing vectors and attach
-                # hashes, assuming this index was generated from this dataset.
-                old_hashes = dict(zip(old_ids, current_hashes))
-                migration_required = True
-
-            else:
-                # Without hashes or matching IDs, vector freshness is unknown.
+            # Invalidate old vectors if the embedding model or dimension changed.
+            if expected_model is not None and saved_model is not None and saved_model != expected_model:
                 old_vectors = {}
                 old_hashes = {}
+            elif expected_dims is not None and saved_dims != expected_dims:
+                old_vectors = {}
+                old_hashes = {}
+            elif "model_name" not in saved.files and expected_model is not None and model is None:
+                # Legacy index without model_name (e.g. previous E5 index): re-embed cleanly.
+                old_vectors = {}
+                old_hashes = {}
+            else:
+                old_vectors = {
+                    chunk_id: old_embeddings[index]
+                    for index, chunk_id in enumerate(old_ids)
+                }
+
+                if "content_hashes" in saved.files:
+                    saved_hashes = saved["content_hashes"].astype(str).tolist()
+
+                    if len(saved_hashes) != len(old_ids):
+                        raise ValueError("Existing index has mismatched IDs and hashes.")
+
+                    old_hashes = dict(zip(old_ids, saved_hashes))
+
+                elif old_ids == current_ids:
+                    # One-time migration: preserve the existing vectors and attach
+                    # hashes, assuming this index was generated from this dataset.
+                    old_hashes = dict(zip(old_ids, current_hashes))
+                    migration_required = True
+
+                else:
+                    # Without hashes or matching IDs, vector freshness is unknown.
+                    old_vectors = {}
+                    old_hashes = {}
 
     # Reuse vectors by chunk ID first, then by identical content hash.
     vectors_by_hash = {}
@@ -198,7 +246,7 @@ def sync_index(model=None):
             continue
 
         final_vectors.append(None)
-        texts_to_embed.append("passage: " + chunk["embedding_text"])
+        texts_to_embed.append(passage_prefix + chunk["embedding_text"])
         positions_to_fill.append(position)
 
         if chunk_id in old_vectors:
@@ -209,6 +257,15 @@ def sync_index(model=None):
     if texts_to_embed:
         print(f"Generating {len(texts_to_embed)} new embeddings...")
 
+        if model is None:
+            provider = os.getenv("EMBEDDING_PROVIDER", "titan").strip().lower()
+            model = (
+                create_embedder()
+                if provider in {"e5", "local"}
+                else TitanTextEmbedder()
+            )
+            expected_model = model.model_name
+
         new_embeddings = model.encode(
             texts_to_embed,
             convert_to_numpy=True,
@@ -218,6 +275,21 @@ def sync_index(model=None):
 
         for position, vector in zip(positions_to_fill, new_embeddings):
             final_vectors[position] = vector
+
+        # Guard against un-tagged custom models changing vector dimensions.
+        expected_vec_dim = new_embeddings.shape[1]
+        if any(len(vec) != expected_vec_dim for vec in final_vectors):
+            all_texts = [passage_prefix + chunk["embedding_text"] for chunk in chunks]
+            all_embeddings = model.encode(
+                all_texts,
+                convert_to_numpy=True,
+                normalize_embeddings=True,
+                show_progress_bar=True,
+            )
+            final_vectors = list(all_embeddings)
+            added = len(chunks) - len(old_vectors) if len(chunks) > len(old_vectors) else 0
+            changed = len(chunks) - added
+            reused = 0
 
     embeddings = np.asarray(final_vectors, dtype=np.float32)
 
@@ -231,7 +303,12 @@ def sync_index(model=None):
 
     # Save if vectors changed or this is the first hash migration.
     if added or changed or deleted or migration_required or not EMBEDDINGS_PATH.exists():
-        save_index(current_ids, embeddings, current_hashes)
+        save_index(
+            current_ids,
+            embeddings,
+            current_hashes,
+            model_name=expected_model or "custom",
+        )
 
     summary = {
         "total_chunks": len(chunks),
@@ -240,6 +317,7 @@ def sync_index(model=None):
         "deleted": deleted,
         "reused": reused,
         "embedded": len(texts_to_embed),
+        "model": expected_model or "custom",
         "change_files_read": len(
             list(CHANGES_DIR.glob("*.jsonl")) if CHANGES_DIR.exists() else []
         ),

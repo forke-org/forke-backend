@@ -23,7 +23,8 @@ class GenerationService:
         original_query,
         contextualized_query,
         context,
-        sources
+        sources,
+        conversation_history=None,
     ):
 
         source_catalog = []
@@ -37,12 +38,27 @@ class GenerationService:
                 "source_url": source.get("source_url", "")
             })
 
+        history_lines = []
+        for message in (conversation_history or [])[-6:]:
+            role = message.get("role", "user")
+            content = str(message.get("content", "")).strip()
+            if content:
+                history_lines.append(f"{role}: {content}")
+
+        history_block = (
+            "\nRECENT CONVERSATION HISTORY:\n"
+            + "\n".join(history_lines)
+            + "\n"
+            if history_lines
+            else ""
+        )
+
         return f"""
 You are the official documentation assistant for Forke.
 
 Your job is to answer user questions using ONLY the retrieved
 documentation provided below.
-
+{history_block}
 ORIGINAL USER QUESTION:
 {original_query}
 
@@ -118,7 +134,8 @@ Return only the structured response matching the supplied schema.
             original_query=query,
             contextualized_query=contextualized_query,
             context=context,
-            sources=sources
+            sources=sources,
+            conversation_history=retrieval_result.get("conversation_history"),
         )
 
         result = self.provider.generate_structured(

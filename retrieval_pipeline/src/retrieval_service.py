@@ -24,6 +24,22 @@ class RetrievalService:
 
         print("Retrieval service initialized successfully.")
 
+    def reload(self):
+        """Force reload of retriever indexes and context chunk lookup."""
+        if hasattr(self.retriever, "reload"):
+            self.retriever.reload()
+        if hasattr(self.context_assembler, "reload"):
+            self.context_assembler.reload()
+
+    def reload_if_needed(self):
+        """Reload retriever and context assembler when disk files changed."""
+        reloaded = False
+        if hasattr(self.retriever, "reload_if_needed"):
+            reloaded = self.retriever.reload_if_needed() or reloaded
+        if hasattr(self.context_assembler, "reload_if_needed"):
+            reloaded = self.context_assembler.reload_if_needed() or reloaded
+        return reloaded
+
     def retrieve(
         self,
         query,
@@ -36,6 +52,8 @@ class RetrievalService:
 
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Query must be a non-empty string.")
+
+        self.reload_if_needed()
 
         # Step 1: Resolve references using conversation history.
         contextualized_query = contextualize_query(
@@ -85,6 +103,19 @@ class RetrievalService:
         )
 
         # Step 5: Return structured retrieval response.
+        recent_history = (
+            [
+                {
+                    "role": msg.get("role", ""),
+                    "content": msg.get("content", ""),
+                }
+                for msg in conversation_history[-6:]
+                if isinstance(msg, dict) and msg.get("content")
+            ]
+            if conversation_history
+            else []
+        )
+
         return {
             "original_query": query,
             "contextualized_query": contextualized_query,
@@ -95,7 +126,8 @@ class RetrievalService:
             "context": assembled["context"],
             "sources": assembled["sources"],
             "has_context": assembled["has_context"],
-            "reason": assembled["reason"]
+            "reason": assembled["reason"],
+            "conversation_history": recent_history,
         }
 
 

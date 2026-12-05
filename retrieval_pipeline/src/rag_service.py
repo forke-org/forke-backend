@@ -1,5 +1,13 @@
+from retrieval_pipeline.src.query_contextualizer import is_greeting_or_smalltalk
 from retrieval_pipeline.src.retrieval_service import RetrievalService
 from retrieval_pipeline.src.llm.generation_service import GenerationService
+
+
+GREETING_RESPONSE = (
+    "Hi! I'm the Forke documentation assistant. Ask me anything about "
+    "Forke—claiming tasks, escrow and UPI payouts, XP levels, trust scores, "
+    "Forke Mail plans and APIs, platform policies, or engineering articles."
+)
 
 
 class RAGService:
@@ -21,6 +29,11 @@ class RAGService:
             else GenerationService()
         )
 
+    def reload(self):
+        """Force reload of underlying retrieval indexes and context lookup."""
+        if hasattr(self.retrieval_service, "reload"):
+            self.retrieval_service.reload()
+
     def answer(
         self,
         query,
@@ -37,6 +50,25 @@ class RAGService:
         3. Generate a grounded response.
         4. Return the response with citation and retrieval metadata.
         """
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("Query must be a non-empty string.")
+
+        if is_greeting_or_smalltalk(query):
+            return {
+                "query": query,
+                "status": "answer",
+                "answer": GREETING_RESPONSE,
+                "clarification_question": "",
+                "citation_chunk_ids": [],
+                "citations": [],
+                "contextualized_query": query,
+                "search_query": query,
+                "was_contextualized": False,
+                "was_expanded": False,
+                "retrieved_chunks": [],
+                "has_context": False,
+                "reason": "conversational_greeting",
+            }
 
         retrieval_result = self.retrieval_service.retrieve(
             query=query,

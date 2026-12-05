@@ -2,13 +2,73 @@
 
 ## 1. Overview
 
-The RAG pipeline is a Python component, not an HTTP server. The main Forke chatbot backend calls the service and exposes an API endpoint to the frontend.
+The RAG pipeline can be used either as an internal Python service (`RAGService`) or as an HTTP microservice (`retrieval_pipeline/src/api.py` via FastAPI) for non-Python backends such as **Go**.
 
 Refer to `retrieval_pipeline/README.md` for architecture, installation, dependencies and evaluation details.
 
-## 2. Initialization
+## 2. Running as an HTTP Microservice (Recommended for Go Backend)
 
-Initialize the service once during backend startup and reuse the instance:
+Run the Python RAG microservice alongside your Go backend (or via the included `Dockerfile`):
+
+```bash
+# Bootstrap the dataset once before starting
+cd dataset_pipeline && python -m src.dataset_exporter && cd ..
+
+# Start the HTTP server from the repository root
+uvicorn retrieval_pipeline.src.api:app --host 0.0.0.0 --port 8000
+```
+
+Endpoints:
+- `GET /health`: Readiness check (`status`, `chunks`, `embedding_model`, `reranker_enabled`).
+- `POST /chat`: Accepts JSON request and returns the structured RAG response below.
+- `POST /reload`: Explicitly triggers an index reload (automatic `mtime` reloading also runs on `/chat`).
+
+### Go Client Example
+
+```go
+type ChatMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type ChatRequest struct {
+	Query               string        `json:"query"`
+	ConversationHistory []ChatMessage `json:"conversation_history,omitempty"`
+	TopK                int           `json:"top_k,omitempty"`
+	CandidateK          int           `json:"candidate_k,omitempty"`
+	UseQueryExpansion   *bool         `json:"use_query_expansion,omitempty"`
+}
+
+type Citation struct {
+	ChunkID    string   `json:"chunk_id"`
+	Title      string   `json:"title"`
+	Heading    string   `json:"heading"`
+	Breadcrumb string   `json:"breadcrumb"`
+	SourceURL  string   `json:"source_url"`
+	Score      *float64 `json:"score"`
+}
+
+type ChatResponse struct {
+	Query                 string           `json:"query"`
+	Status                string           `json:"status"` // "answer", "clarify", or "abstain"
+	Answer                string           `json:"answer"`
+	ClarificationQuestion string           `json:"clarification_question"`
+	CitationChunkIDs      []string         `json:"citation_chunk_ids"`
+	Citations             []Citation       `json:"citations"`
+	ContextualizedQuery   string           `json:"contextualized_query"`
+	SearchQuery           string           `json:"search_query"`
+	WasContextualized     bool             `json:"was_contextualized"`
+	WasExpanded           bool             `json:"was_expanded"`
+	HasContext            bool             `json:"has_context"`
+	Reason                *string          `json:"reason"`
+}
+```
+
+Call `POST http://<rag-host>:8000/chat` from Go with a `http.Client{Timeout: 30 * time.Second}` and map non-200 HTTP responses (e.g., `503` when Bedrock/Groq is unavailable) to an appropriate backend error response instead of treating them as normal abstentions.
+
+## 2b. Direct Python Initialization (if calling in-process)
+
+Initialize the service once during startup and reuse the instance:
 
 ```python
 from retrieval_pipeline.src.rag_service import RAGService
@@ -104,7 +164,7 @@ Do not interpret an empty citation list as a successful grounded answer.
 The RAG service does not currently convert infrastructure failures into normal response statuses.
 
 The backend should handle exceptions separately, including:
-- Gemini API authentication or quota errors.
+- Groq (or Gemini) API authentication or quota errors.
 - Network and provider failures.
 - Retrieval or embedding initialization failures.
 - Invalid request parameters.
@@ -120,16 +180,24 @@ Return an appropriate backend error response for infrastructure failures. Do not
 5. Return the response and citations to the frontend.
 6. Persist the conversation messages and response.
 
-## 9. Configuration and Security
+## 9. Configuration, Dataset Bootstrap, and Live Sync
 
-The repository root .env must contain:
+The repository root `.env` must configure AWS Bedrock (for Amazon Titan Text Embeddings V2) and the active LLM provider (Groq by default; see `.env.example`):
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=your_gemini_model_name
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=your_aws_access_key_id
+AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
+EMBEDDING_MODEL_ID=amazon.titan-embed-text-v2:0
+TITAN_EMBED_DIMENSIONS=1024
+
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-Never expose the API key to the frontend, return it in API responses, or commit .env.
+Optional additional keys (`GROQ_API_KEY_2`, `GROQ_API_KEY_3`) are automatically used as fallbacks on rate limits or transient errors. On AWS ECS/EC2/EKS, IAM roles can supply Bedrock credentials instead of static keys. If using `GeminiProvider` explicitly, set `GEMINI_API_KEY` and `GEMINI_MODEL`.
+
+Never expose API keys to the frontend, return them in API responses, or commit `.env`.
 
 Install dependencies using:
 
@@ -137,14 +205,23 @@ Install dependencies using:
 pip install -r retrieval_pipeline/requirements.txt
 ```
 
-Run commands from the repository root so retrieval_pipeline package imports resolve correctly.
+Build the initial processed dataset before starting `RAGService` for the first time:
+
+```bash
+cd dataset_pipeline && python -m src.dataset_exporter
+```
+
+Run backend commands from the repository root so `retrieval_pipeline` package imports resolve correctly.
+
+### Live Documentation Sync
+
+Schedule `dataset_pipeline/scripts/run_sync.sh` via cron (see `dataset_pipeline/docs/CRON.md`). When documentation changes, it updates `forke_dataset.json` and runs `retrieval_pipeline.src.index_updater` to remove deleted chunks and embed new/updated chunks in `embeddings.npz` via Amazon Titan Text Embeddings V2. `RetrievalService` automatically checks file timestamps on incoming requests and reloads in-memory vectors, BM25, and chunk metadata without restarting the server (or the Go backend can call `POST /reload`).
 
 ## 10. Current Limitations
 
-- The RAG component does not expose an HTTP endpoint by itself.
-- Gemini is the current generation provider.
-- Live generation evaluation depends on Gemini API quota and availability.
-- Query contextualization currently uses rule-based logic.
+- The RAG microservice is intended to sit behind the Go API gateway (add auth, CORS, and per-IP rate limiting in Go).
+- Groq (`GroqProvider`) is the default generation provider; `GeminiProvider` is also available.
+- Live generation and Bedrock embedding evaluation depend on API credentials, quota, and availability.
 - Retrieval benchmark results are preliminary, not production guarantees.
 
-See retrieval_pipeline/README.md for full testing and evaluation instructions.
+See `retrieval_pipeline/README.md` for full testing and evaluation instructions.
