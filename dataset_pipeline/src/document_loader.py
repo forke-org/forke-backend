@@ -2,48 +2,145 @@ import re
 import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
-DOCS_URL = "https://www.forke.space/llms-full.txt"
+DOCS_URL = "https://www.forke.space/helper-rag.txt"
 
-# Each docs article in llms-full.txt starts with:
-#   ### Title
-#   - URL: https://www.forke.space/docs/<slug>
-#   - Description: ...
-ARTICLE_RE = re.compile(
-    r"^### (?P<title>.+)\n- URL: (?P<url>https?://\S+?/docs/(?P<slug>[\w-]+))\n"
-    r"- Description: (?P<desc>.+)$",
+ENTRY_RE = re.compile(
+    r"^### (?P<title>.+)\n- URL: (?P<url>https?://\S+)\n(?P<meta>(?:- .+\n)*)",
     re.M,
 )
+
+SOURCE_BLOCK_RE = re.compile(
+    r"^Source: (?P<url>https?://\S+)\nType: (?P<type>.+)\n",
+    re.M,
+)
+
+SECTION_BOUNDARY_RE = re.compile(
+    r"^## (?:[0-9]+\.|Public product pages and policies\b)",
+    re.M,
+)
+
+DOCS_SLUG_RE = re.compile(r"^https?://\S+?/docs/([\w-]+)$")
+BLOG_SLUG_RE = re.compile(r"^https?://\S+?/blogs/([\w-]+)$")
+CHANGELOG_SLUG_RE = re.compile(r"^https?://\S+?/changelog#([\w-]+)$")
 
 
 def _clean_article_body(body):
     body = re.sub(r"<!--.*?-->", "", body, flags=re.S)             # source comments
     body = re.sub(r"\n---\s*\nSource:.*", "", body, flags=re.S)    # footer + separators
+    body = re.sub(r"\n---\s*\Z", "", body, flags=re.S)             # trailing section rule
     body = re.sub(r"\A\s*>\s.*\n", "", body)                       # repeated description
     return body.strip()
 
 
-def parse_llms_full(text):
-    """Parse the Forke llms-full.txt format: one document per docs article,
-    with the real page URL as source_url."""
-    matches = list(ARTICLE_RE.finditer(text))
-    end_of_docs = text.find("\n## 4.")
-    if end_of_docs == -1:
-        end_of_docs = len(text)
+def _clean_source_body(body):
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    body = re.sub(r"\n---\s*\Z", "", body, flags=re.S)
+    return body.strip()
 
+
+def _doc_id_for_url(url):
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    sub = host.split(".")[0] if host.count(".") >= 2 and not host.startswith("www.") else ""
+    path_slug = re.sub(r"[^a-z0-9]+", "-", parsed.path.strip("/").lower()).strip("-") or "home"
+    if parsed.fragment:
+        frag_slug = re.sub(r"[^a-z0-9]+", "-", parsed.fragment.lower()).strip("-")
+        if frag_slug:
+            path_slug = f"{path_slug}-{frag_slug}"
+    prefix = sub if sub else "page"
+    return f"{prefix}-{path_slug}"
+
+
+def _entry_doc_id(url):
+    for pattern, prefix in (
+        (DOCS_SLUG_RE, ""),
+        (BLOG_SLUG_RE, "blog-"),
+        (CHANGELOG_SLUG_RE, "changelog-"),
+    ):
+        m = pattern.match(url)
+        if m:
+            return f"{prefix}{m.group(1)}"
+    return _doc_id_for_url(url)
+
+
+def _source_title(url, block_type, body):
+    heading = re.search(r"(?m)^#\s+(.+)$", body)
+    if heading:
+        title = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", heading.group(1)).strip()
+        if title:
+            return title
+    if url.endswith("/api/public/pricing"):
+        return "Forke Mail Pricing"
+    if "status.forke.space" in url:
+        return "Forke Status Guide"
+    return f"{block_type.strip().title()} ({urlparse(url).path or '/'})"
+
+
+def _format_entry_meta(meta):
+    lines = []
+    for raw in meta.splitlines():
+        if raw.startswith(("- Author:", "- Published:", "- Updated:")):
+            lines.append(raw[2:].strip())
+    return "\n".join(lines)
+
+
+def _next_boundary(text, start, matches, index):
+    end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+    boundary = SECTION_BOUNDARY_RE.search(text, start)
+    if boundary and boundary.start() < end:
+        end = boundary.start()
+    return end
+
+
+def parse_llms_full(text):
+    """Parse Forke helper-rag.txt / llms-full.txt into citeable documents across
+    docs, published blogs, published changelogs, and public product/policy pages."""
     documents = []
-    for i, match in enumerate(matches):
-        body_end = matches[i + 1].start() if i + 1 < len(matches) else end_of_docs
+    seen_ids = set()
+
+    entries = list(ENTRY_RE.finditer(text))
+    for i, match in enumerate(entries):
+        url = match.group("url").strip()
+        body_end = _next_boundary(text, match.end(), entries, i)
         body = _clean_article_body(text[match.end():body_end])
         if not body:
             continue
+        meta_note = _format_entry_meta(match.group("meta") or "")
+        if meta_note and not DOCS_SLUG_RE.match(url):
+            body = f"{meta_note}\n\n{body}"
+        doc_id = _entry_doc_id(url)
+        if doc_id in seen_ids:
+            continue
+        seen_ids.add(doc_id)
         documents.append({
-            "doc_id": match["slug"],
-            "title": match["title"].strip(),
-            "source_url": match["url"],
+            "doc_id": doc_id,
+            "title": match.group("title").strip(),
+            "source_url": url,
             "text": body,
         })
+
+    sources = list(SOURCE_BLOCK_RE.finditer(text))
+    for i, match in enumerate(sources):
+        url = match.group("url").strip()
+        block_type = match.group("type").strip()
+        body_end = _next_boundary(text, match.end(), sources, i)
+        body = _clean_source_body(text[match.end():body_end])
+        if not body or body.lower() == "loading":
+            continue
+        doc_id = _doc_id_for_url(url)
+        if doc_id in seen_ids:
+            continue
+        seen_ids.add(doc_id)
+        documents.append({
+            "doc_id": doc_id,
+            "title": _source_title(url, block_type, body),
+            "source_url": url,
+            "text": body,
+        })
+
     return documents
 
 
