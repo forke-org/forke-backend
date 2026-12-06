@@ -42,6 +42,7 @@ import (
 	"github.com/forke/forke-backend/internal/sandbox"
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5/pgxpool"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
@@ -101,7 +102,11 @@ func main() {
 	r.With(middleware.RequireInternalToken(cfg.InternalAPIToken)).Get("/system/telemetry", handlers.SystemTelemetry)
 	r.With(middleware.RequireInternalToken(cfg.InternalAPIToken)).Get("/api/v1/system/telemetry", handlers.SystemTelemetry)
 
-	if search := docsearch.Start(ctx); search != nil {
+	var pool *pgxpool.Pool
+	if db != nil {
+		pool = db.Pool
+	}
+	if search := docsearch.Start(ctx, pool); search != nil {
 		r.Method(http.MethodPost, "/api/v1/docs/search", search)
 		r.Method(http.MethodGet, "/api/v1/docs/search", search)
 	}

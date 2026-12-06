@@ -29,7 +29,7 @@ func (p *fakeProvider) Embed(context.Context, string) ([]float32, error) {
 	return []float32{1, 0}, nil
 }
 func (*fakeProvider) answer(context.Context, question, []Chunk) (modelAnswer, error) {
-	return modelAnswer{Answer: "The Forke Mail CLI can send email.", Citations: []int{1, 99}}, nil
+	return modelAnswer{Answer: "The Forke Mail CLI can send email.", Citations: []int{1, 99}, Evidence: []evidence{{Source: 1, Quote: "Install the Forke Mail CLI"}}}, nil
 }
 
 func TestParseCorpus(t *testing.T) {

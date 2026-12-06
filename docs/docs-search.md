@@ -67,3 +67,35 @@ To disable the feature, remove the marketing build flag and set
 `DOCS_SEARCH_ENABLED=false` on the Go backend.
 
 For model failover, set `DOCS_SEARCH_CHAT_MODELS` to a space-separated list of model IDs permitted by the AWS identity. The first available model answers.
+
+## Production setup (current)
+
+- AWS identity: the IAM user `forke-docs-search`, with one inline policy allowing
+  `bedrock:InvokeModel` on Titan Text Embeddings V2, Nova Lite and Nova Micro in
+  `us-east-1`, plus `freetier:GetAccountPlanState` (read-only) for the admin page.
+- Its key and the shared token are the repository secrets
+  `DOCS_SEARCH_AWS_ACCESS_KEY_ID`, `DOCS_SEARCH_AWS_SECRET_ACCESS_KEY` and
+  `DOCS_SEARCH_TOKEN`. The deploy writes them to `/etc/forke-backend/docs-search.env`
+  (root only) and loads it through a systemd drop-in. Without the secrets the step
+  leaves docs search off.
+- Models: Nova Lite answers; Nova Micro takes over when Nova Lite is throttled.
+- A `forke-docs-search-bedrock-5-dollar` AWS budget emails at 50% and 100% of $5 a month.
+
+## Admin page
+
+The backend records each question in `docs_search_events` (status, model, tokens,
+latency, cited pages, and the question text, which is cleared after 30 days; rows are
+deleted after 90) and the index and AWS Free plan state in `docs_search_state`. The admin
+app's **AI Assistant** page reads both. Nothing that identifies a reader is stored.
+
+## Live evaluation
+
+With AWS credentials in the environment:
+
+```bash
+go test -tags eval -run TestLiveEval -v -timeout 30m ./internal/docsearch/
+```
+
+It rebuilds the index from the published corpus, asks docs, follow-up, off-topic and
+prompt-injection questions, checks that answers cite official pages and that everything
+else is declined, and prints the token cost. CI never runs it.

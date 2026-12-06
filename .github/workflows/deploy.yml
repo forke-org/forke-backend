@@ -62,6 +62,33 @@ jobs:
           source: forke-backend
           target: /tmp
 
+      - name: Configure docs search
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DS_KEY_ID: ${{ secrets.DOCS_SEARCH_AWS_ACCESS_KEY_ID }}
+          DS_SECRET: ${{ secrets.DOCS_SEARCH_AWS_SECRET_ACCESS_KEY }}
+          DS_TOKEN: ${{ secrets.DOCS_SEARCH_TOKEN }}
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          envs: DS_KEY_ID,DS_SECRET,DS_TOKEN
+          script: |
+            set -e
+            if [ -z "$DS_KEY_ID" ] || [ -z "$DS_SECRET" ] || [ -z "$DS_TOKEN" ]; then echo "Docs search secrets not set; leaving it off"; exit 0; fi
+            # Server-only settings for the docs assistant, readable by root only; systemd hands them to the service.
+            sudo install -d -m 700 /etc/forke-backend
+            umask 077
+            printf 'DOCS_SEARCH_ENABLED=true\nDOCS_SEARCH_TOKEN=%s\nDOCS_SEARCH_AWS_REGION=us-east-1\nDOCS_SEARCH_CHAT_MODELS=amazon.nova-lite-v1:0 amazon.nova-micro-v1:0\nDOCS_SEARCH_INDEX=/var/lib/forke-backend/docs-search/index.json\nAWS_ACCESS_KEY_ID=%s\nAWS_SECRET_ACCESS_KEY=%s\n' "$DS_TOKEN" "$DS_KEY_ID" "$DS_SECRET" | sudo tee /etc/forke-backend/docs-search.env >/dev/null
+            sudo chmod 600 /etc/forke-backend/docs-search.env
+            sudo install -d /etc/systemd/system/forke-backend.service.d
+            printf '[Service]\nEnvironmentFile=-/etc/forke-backend/docs-search.env\n' | sudo tee /etc/systemd/system/forke-backend.service.d/docs-search.conf >/dev/null
+            # the index survives restarts, so a deploy never re-embeds the whole corpus
+            SERVICE_USER=$(systemctl show -p User --value forke-backend); SERVICE_USER=${SERVICE_USER:-root}
+            sudo install -d -o "$SERVICE_USER" -m 700 /var/lib/forke-backend/docs-search
+            sudo systemctl daemon-reload
+            echo "Docs search configured"
+
       - name: Install, restart and health check
         uses: appleboy/ssh-action@v1.0.3
         with:
