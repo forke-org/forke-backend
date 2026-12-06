@@ -17,6 +17,8 @@ import (
 
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
+	"github.com/aws/aws-sdk-go-v2/service/freetier"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/time/rate"
 )
 
@@ -46,6 +48,7 @@ type endpoint struct {
 	budget    *rate.Limiter
 	inFlight  chan struct{}
 	sustained *rate.Limiter
+	stats     *store
 }
 
 type citation struct {
@@ -72,7 +75,8 @@ func env(key, fallback string) string {
 
 // Start leaves the rest of the backend available if the feature is disabled
 // or its optional configuration, corpus, or Bedrock credentials are unavailable.
-func Start(ctx context.Context) http.Handler {
+// pool may be nil; then nothing is recorded for the admin page.
+func Start(ctx context.Context, pool *pgxpool.Pool) http.Handler {
 	if os.Getenv("DOCS_SEARCH_ENABLED") != "true" {
 		return nil
 	}
@@ -90,7 +94,7 @@ func Start(ctx context.Context) http.Handler {
 	provider := Bedrock{
 		Client:         bedrockruntime.NewFromConfig(cfg),
 		EmbeddingModel: "amazon.titan-embed-text-v2:0",
-		Chat:           newModelPool(strings.Fields(env("DOCS_SEARCH_CHAT_MODELS", env("DOCS_SEARCH_CHAT_MODEL", "amazon.nova-lite-v1:0")))),
+		Chat:           newModelPool(strings.Fields(env("DOCS_SEARCH_CHAT_MODELS", env("DOCS_SEARCH_CHAT_MODEL", "amazon.nova-lite-v1:0 amazon.nova-micro-v1:0")))),
 	}
 	index, err := NewIndex(corpusURL, env("DOCS_SEARCH_INDEX", "/var/lib/forke-backend/docs-search/index.json"),
 		cfg.Region+":"+provider.EmbeddingModel+":512:v1",
@@ -99,16 +103,21 @@ func Start(ctx context.Context) http.Handler {
 		log.Printf("docs search index failed: %v", err)
 		return nil
 	}
-	go refreshLoop(ctx, index)
+	e.stats = newStore(ctx, pool)
+	go refreshLoop(ctx, index, e.stats, provider.Chat.models)
+	go e.stats.planLoop(ctx, freetier.NewFromConfig(cfg))
 	e.index, e.model = index, provider
 	return e
 }
 
-func refreshLoop(ctx context.Context, index *Index) {
+func refreshLoop(ctx context.Context, index *Index, stats *store, models []string) {
 	for {
 		refreshCtx, cancel := context.WithTimeout(ctx, 12*time.Minute)
 		err := index.Refresh(refreshCtx)
 		cancel()
+		if ctx.Err() == nil {
+			stats.indexState(ctx, index.current.Load(), models, err)
+		}
 		delay := time.Hour
 		if err != nil && ctx.Err() == nil {
 			log.Printf("docs search refresh failed: %v", err)
@@ -175,8 +184,24 @@ func (e *endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusTooManyRequests, "search_busy")
 		return
 	}
+	began := time.Now()
+	track := func(status string, reply modelAnswer, citations []citation) {
+		sources := make([]string, 0, len(citations))
+		for _, c := range citations {
+			sources = append(sources, c.SourceURL)
+		}
+		e.stats.record(event{status: status, model: reply.Model, inTokens: reply.InputTokens, outTokens: reply.OutputTokens,
+			latency: time.Since(began), question: query, page: input.Page, sources: sources, turns: len(input.History)})
+	}
+	if isStatusQuestion(query) {
+		reply := statusReply()
+		track("status", modelAnswer{}, nil)
+		write(http.StatusOK, chatResponse{Status: "answer", Answer: reply.Answer, Citations: []citation{}, FollowUps: reply.FollowUps})
+		return
+	}
 	if isSmalltalk(query) {
 		reply := smalltalkReply(query)
+		track("smalltalk", modelAnswer{}, nil)
 		write(http.StatusOK, chatResponse{Status: "answer", Answer: reply.Answer, Citations: []citation{}, FollowUps: reply.FollowUps})
 		return
 	}
@@ -184,38 +209,64 @@ func (e *endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	retrievalQuery := contextualize(query, input.History)
 	docs, err := e.index.Find(ctx, retrievalQuery, 6)
+	if err == nil {
+		if snap := e.index.current.Load(); snap != nil {
+			docs = withPage(query, input.Page, docs, snap.Chunks)
+		}
+	}
 	if err != nil {
 		log.Printf("docs search retrieval failed: %v", err)
+		track("error", modelAnswer{}, nil)
 		fail(http.StatusServiceUnavailable, "search_unavailable")
 		return
 	}
 	reply, err := e.model.answer(ctx, input, docs)
 	if err != nil {
 		log.Printf("docs search answer failed: %v", err)
+		track("error", reply, nil)
 		fail(http.StatusServiceUnavailable, "search_unavailable")
 		return
 	}
+	log.Printf("docs search answered with %s: %d input tokens, %d output tokens", reply.Model, reply.InputTokens, reply.OutputTokens)
+	// Only sources the model quoted word for word count, and an answer naming an API path that
+	// no source mentions is dropped: the model may not fill gaps from its own memory.
+	proven := verifiedSources(reply.Evidence, docs)
 	citations := make([]citation, 0, len(docs))
-	seen := map[int]bool{}
+	seenURL := map[string]bool{}
 	for _, n := range reply.Citations {
-		if n < 1 || n > len(docs) {
+		if n < 1 || n > len(docs) || !proven[n] {
 			continue
 		}
 		doc := docs[n-1]
-		if seen[n] {
+		if seenURL[doc.URL] {
 			continue
 		}
-		seen[n] = true
+		seenURL[doc.URL] = true
 		citations = append(citations, citation{Title: doc.Title, SourceURL: doc.URL, Number: n})
+	}
+	if len(citations) == 0 {
+		for n := range proven {
+			if doc := docs[n-1]; !seenURL[doc.URL] {
+				seenURL[doc.URL] = true
+				citations = append(citations, citation{Title: doc.Title, SourceURL: doc.URL, Number: n})
+			}
+		}
+	}
+	if invented := inventedPaths(reply.Answer, docs); len(invented) > 0 {
+		log.Printf("docs search dropped an answer naming unknown paths %v", invented)
+		citations = citations[:0]
 	}
 	answer := strings.TrimSpace(reply.Answer)
 	if clarify := strings.TrimSpace(reply.Clarification); answer == "" && clarify != "" {
+		track("clarify", reply, nil)
 		write(http.StatusOK, chatResponse{Status: "clarify", Clarification: firstRunes(clarify, 300), Citations: []citation{}})
 		return
 	}
 	if answer == "" || len(citations) == 0 {
+		track("abstain", reply, nil)
 		write(http.StatusOK, chatResponse{Status: "abstain", Citations: []citation{}})
 		return
 	}
+	track("answer", reply, citations)
 	write(http.StatusOK, chatResponse{Status: "answer", Answer: answer, Citations: citations, FollowUps: reply.FollowUps})
 }

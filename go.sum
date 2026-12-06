@@ -18,6 +18,8 @@ github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.15 h1:XKIkHY7yRHnTJrixMmcA1qIm3qe
 github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.15/go.mod h1:HqYW3gHCQl0tF6dO7kXgc0wFe1Yng0hgCEI7Xa3rK54=
 github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.64.3 h1:ExLM1L75mASup3WUx7aJwjTys16augsSEnPORCL+faw=
 github.com/aws/aws-sdk-go-v2/service/bedrockruntime v1.64.3/go.mod h1:qWZ3OPd5S8DcQWxI3uWDB5MrdFnZRJW+dcpPFlBe12U=
+github.com/aws/aws-sdk-go-v2/service/freetier v1.25.12 h1:KegKeDc5ik7+a+1cdtRiRzkv4UXWpO8hYH/ZeFuAC7Q=
+github.com/aws/aws-sdk-go-v2/service/freetier v1.25.12/go.mod h1:zfBEP7OX0/d4ISCng7v0br0Xabtb9jvZnh9LExsBVlo=
 github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.27 h1:2jIfOe8ZuoStxOkRtVU45zxgvt/qeIRChhm2USOS6g8=
 github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.27/go.mod h1:LpMjYa8iT3kMkAxsVCGfyXkBDOOKsziY6S2wSpEvY70=
 github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.15 h1:ds6Pm/S5xYXPmiqyebd0AeK0zHAAO7qHP1+JZauFnpA=
