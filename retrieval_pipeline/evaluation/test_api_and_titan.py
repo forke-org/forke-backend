@@ -3,6 +3,8 @@ import json
 
 from botocore.exceptions import ClientError
 from fastapi.testclient import TestClient
+from groq import APIStatusError
+import httpx
 import numpy as np
 import pytest
 
@@ -14,6 +16,9 @@ from retrieval_pipeline.evaluation.test_index_updater import (
 from retrieval_pipeline.src import index_updater
 from retrieval_pipeline.src.api import create_app
 from retrieval_pipeline.src.embedder import LocalHashEmbedder, TitanTextEmbedder, create_embedder
+from retrieval_pipeline.src.llm.generation_service import GenerationService
+from retrieval_pipeline.src.llm.groq_provider import GroqProvider
+from retrieval_pipeline.src.llm.schemas import GenerationOutput
 from retrieval_pipeline.src.query_contextualizer import (
     contextualize_query,
     is_greeting_or_smalltalk,
@@ -193,4 +198,127 @@ def test_fastapi_endpoints():
     reloaded = client.post("/reload")
     assert reloaded.status_code == 200
     assert fake_rag.reloaded is True
+
+
+def test_fastapi_internal_token_protection(monkeypatch):
+    class FakeRAG:
+        retrieval_service = None
+
+        def answer(self, **kwargs):
+            return {
+                "query": kwargs["query"],
+                "status": "answer",
+                "answer": "ok",
+                "clarification_question": "",
+                "citation_chunk_ids": [],
+                "citations": [],
+                "contextualized_query": kwargs["query"],
+                "search_query": kwargs["query"],
+                "was_contextualized": False,
+                "was_expanded": False,
+                "retrieved_chunks": [],
+                "has_context": False,
+                "reason": None,
+            }
+
+    monkeypatch.setenv("RAG_INTERNAL_TOKEN", "top-secret-token")
+    client = TestClient(create_app(rag_service=FakeRAG()))
+
+    assert client.get("/health").status_code == 200
+    assert client.post("/chat", json={"query": "hi"}).status_code == 401
+    assert (
+        client.post(
+            "/chat",
+            json={"query": "hi"},
+            headers={"X-Internal-Token": "wrong"},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/chat",
+            json={"query": "hi"},
+            headers={"X-Internal-Token": "top-secret-token"},
+        ).status_code
+        == 200
+    )
+    assert client.post("/reload").status_code == 401
+
+
+def test_groq_provider_cooldown_skips_rate_limited_key(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "key-1")
+    monkeypatch.setenv("GROQ_API_KEY_2", "key-2")
+    monkeypatch.delenv("GROQ_API_KEY_3", raising=False)
+
+    provider = GroqProvider(rate_limit_cooldown_seconds=120.0)
+    calls = []
+
+    class FakeResponse:
+        def __init__(self, text):
+            self.choices = [
+                type("C", (), {"message": type("M", (), {"content": text})()})()
+            ]
+
+    class FakeCompletions:
+        def __init__(self, key):
+            self.key = key
+
+        def create(self, **kwargs):
+            calls.append(self.key)
+            if self.key == "key-1":
+                req = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+                resp = httpx.Response(429, request=req, headers={"Retry-After": "60"})
+                raise APIStatusError("rate limited", response=resp, body=None)
+            return FakeResponse(
+                json.dumps({
+                    "status": "abstain",
+                    "answer": "Not found.",
+                    "clarification_question": "",
+                    "citation_chunk_ids": [],
+                })
+            )
+
+    class FakeClient:
+        def __init__(self, key):
+            self.chat = type("Chat", (), {"completions": FakeCompletions(key)})()
+
+    monkeypatch.setattr(provider, "_create_client", lambda key: FakeClient(key))
+
+    first = provider.generate_structured("q1", GenerationOutput)
+    assert first.status == "abstain"
+    assert calls == ["key-1", "key-2"]
+
+    # Second call skips key-1 because it is on cooldown.
+    second = provider.generate_structured("q2", GenerationOutput)
+    assert second.status == "abstain"
+    assert calls == ["key-1", "key-2", "key-2"]
+
+
+def test_generation_service_uses_fallback_provider_when_primary_fails():
+    class BrokenPrimary:
+        def generate_structured(self, prompt, response_schema):
+            raise RuntimeError("All Groq keys failed")
+
+    class WorkingFallback:
+        def generate_structured(self, prompt, response_schema):
+            return GenerationOutput(
+                status="answer",
+                answer="Fallback answer.",
+                citation_chunk_ids=["doc#1"],
+            )
+
+    service = GenerationService(
+        provider=BrokenPrimary(),
+        fallback_provider=WorkingFallback(),
+    )
+    res = service.generate({
+        "original_query": "How does it work?",
+        "contextualized_query": "How does it work?",
+        "context": "It works cleanly.",
+        "has_context": True,
+        "sources": [{"chunk_id": "doc#1", "title": "Doc", "source_url": "https://www.forke.space/docs/doc"}],
+    })
+    assert res["status"] == "answer"
+    assert res["answer"] == "Fallback answer."
+    assert res["citation_chunk_ids"] == ["doc#1"]
 

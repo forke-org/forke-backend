@@ -11,7 +11,7 @@ Refer to `retrieval_pipeline/README.md` for architecture, installation, dependen
 Run the Python RAG microservice alongside your Go backend (or via the included `Dockerfile`):
 
 ```bash
-# Bootstrap the dataset once before starting
+# Bootstrap the dataset once before starting (also auto-bootstraps on startup if missing)
 cd dataset_pipeline && python -m src.dataset_exporter && cd ..
 
 # Start the HTTP server from the repository root
@@ -19,9 +19,11 @@ uvicorn retrieval_pipeline.src.api:app --host 0.0.0.0 --port 8000
 ```
 
 Endpoints:
-- `GET /health`: Readiness check (`status`, `chunks`, `embedding_model`, `reranker_enabled`).
+- `GET /health`: Readiness check (`status`, `chunks`, `embedding_model`, `reranker_enabled`, `llm_model`, `groq_keys_configured`, `has_gemini_fallback`, `dataset_updated_at`).
 - `POST /chat`: Accepts JSON request and returns the structured RAG response below.
 - `POST /reload`: Explicitly triggers an index reload (automatic `mtime` reloading also runs on `/chat`).
+
+If `RAG_INTERNAL_TOKEN` is set in `.env`, Go must send `X-Internal-Token: <token>` on `POST /chat` and `POST /reload`.
 
 ### Go Client Example
 
@@ -182,9 +184,11 @@ Return an appropriate backend error response for infrastructure failures. Do not
 
 ## 9. Configuration, Dataset Bootstrap, and Live Sync
 
-The repository root `.env` must configure AWS Bedrock (for Amazon Titan Text Embeddings V2) and the active LLM provider (Groq by default; see `.env.example`):
+The repository root `.env` configures embeddings, LLM keys, and optional internal auth (see `.env.example`):
 
 ```env
+# Use "e5" (intfloat/e5-base-v2) until AWS Bedrock is configured, then switch to "titan"
+EMBEDDING_PROVIDER=titan
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=your_aws_access_key_id
 AWS_SECRET_ACCESS_KEY=your_aws_secret_access_key
@@ -192,10 +196,18 @@ EMBEDDING_MODEL_ID=amazon.titan-embed-text-v2:0
 TITAN_EMBED_DIMENSIONS=1024
 
 GROQ_API_KEY=your_groq_api_key
+GROQ_API_KEY_2=your_backup_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
+
+# Optional automatic fallback if all Groq keys fail
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.5-flash
+
+# Optional shared secret for X-Internal-Token header between Go and Python
+RAG_INTERNAL_TOKEN=
 ```
 
-Optional additional keys (`GROQ_API_KEY_2`, `GROQ_API_KEY_3`) are automatically used as fallbacks on rate limits or transient errors. On AWS ECS/EC2/EKS, IAM roles can supply Bedrock credentials instead of static keys. If using `GeminiProvider` explicitly, set `GEMINI_API_KEY` and `GEMINI_MODEL`.
+`GroqProvider` automatically rotates past rate-limited (`429`) or invalid (`401`/`403`) keys with cooldowns, and `GenerationService` falls back to `GeminiProvider` when `GEMINI_API_KEY` + `GEMINI_MODEL` are configured. On AWS ECS/EC2/EKS, IAM roles can supply Bedrock credentials instead of static keys.
 
 Never expose API keys to the frontend, return them in API responses, or commit `.env`.
 
@@ -205,13 +217,20 @@ Install dependencies using:
 pip install -r retrieval_pipeline/requirements.txt
 ```
 
-Build the initial processed dataset before starting `RAGService` for the first time:
+Build the initial processed dataset before starting `RAGService` for the first time (if omitted, `api.py` bootstraps it automatically on startup):
 
 ```bash
 cd dataset_pipeline && python -m src.dataset_exporter
 ```
 
 Run backend commands from the repository root so `retrieval_pipeline` package imports resolve correctly.
+
+### Responsibilities in the Go Backend Repo (Separate)
+
+- **Per-IP / per-user rate limiting** before proxying to `POST /chat` (so bots cannot exhaust Groq quota).
+- **CORS, auth, and input/history size caps** on the public website endpoint.
+- **Monitoring & alerts** when `POST /chat` returns HTTP `503` (all LLM keys exhausted or upstream outage).
+- **Internal network isolation / `X-Internal-Token` header** so port `8000` is never exposed directly to the public internet.
 
 ### Live Documentation Sync
 

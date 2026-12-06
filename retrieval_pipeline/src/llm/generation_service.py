@@ -1,12 +1,34 @@
 
+import logging
+import os
+
+from retrieval_pipeline.src.llm.gemini_provider import GeminiProvider
 from retrieval_pipeline.src.llm.groq_provider import GroqProvider
 from retrieval_pipeline.src.llm.schemas import GenerationOutput
 
 
+logger = logging.getLogger(__name__)
+
+
 class GenerationService:
 
-    def __init__(self, provider=None):
-        self.provider = provider or GroqProvider()
+    def __init__(self, provider=None, fallback_provider=None):
+        if provider is not None:
+            self.provider = provider
+            self.fallback_provider = fallback_provider
+            return
+
+        self.provider = GroqProvider()
+        self.fallback_provider = fallback_provider
+        if (
+            self.fallback_provider is None
+            and os.getenv("GEMINI_API_KEY", "").strip()
+            and os.getenv("GEMINI_MODEL", "").strip()
+        ):
+            try:
+                self.fallback_provider = GeminiProvider()
+            except Exception as exc:
+                logger.warning("Gemini fallback unavailable: %s", exc)
 
     def _abstain(self, query, message):
         return {
@@ -138,10 +160,23 @@ Return only the structured response matching the supplied schema.
             conversation_history=retrieval_result.get("conversation_history"),
         )
 
-        result = self.provider.generate_structured(
-            prompt=prompt,
-            response_schema=GenerationOutput
-        )
+        try:
+            result = self.provider.generate_structured(
+                prompt=prompt,
+                response_schema=GenerationOutput
+            )
+        except Exception as primary_exc:
+            if self.fallback_provider is None:
+                raise
+            logger.warning(
+                "Primary LLM provider failed (%s); falling back to %s.",
+                primary_exc,
+                type(self.fallback_provider).__name__,
+            )
+            result = self.fallback_provider.generate_structured(
+                prompt=prompt,
+                response_schema=GenerationOutput
+            )
 
         # Handle clarification.
         if result.status == "clarify":

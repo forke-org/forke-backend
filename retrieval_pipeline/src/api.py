@@ -1,12 +1,17 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+import hmac
 import logging
 import os
+import subprocess
+import sys
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field, model_validator
 from starlette.concurrency import run_in_threadpool
 
+from retrieval_pipeline.src import index_updater
 from retrieval_pipeline.src.rag_service import RAGService
 from retrieval_pipeline.src.retrieval_service import RetrievalService
 
@@ -54,7 +59,21 @@ class ChatResponse(BaseModel):
     reason: str | None = None
 
 
+def _ensure_dataset_bootstrapped() -> None:
+    """Build initial processed dataset if missing (e.g., fresh container deploy)."""
+    if index_updater.DATASET_PATH.exists():
+        return
+    dataset_dir = index_updater.ROOT_DIR / "dataset_pipeline"
+    logger.info("Processed dataset missing; bootstrapping from %s", dataset_dir)
+    subprocess.run(
+        [sys.executable, "-m", "src.dataset_exporter"],
+        cwd=dataset_dir,
+        check=True,
+    )
+
+
 def _build_default_rag_service() -> RAGService:
+    _ensure_dataset_bootstrapped()
     use_reranker = os.getenv("USE_RERANKER", "false").strip().lower() in {
         "1",
         "true",
@@ -62,6 +81,23 @@ def _build_default_rag_service() -> RAGService:
     }
     retrieval = RetrievalService(use_reranker=use_reranker)
     return RAGService(retrieval_service=retrieval)
+
+
+def _require_internal_token(request: Request) -> None:
+    expected = os.getenv("RAG_INTERNAL_TOKEN", "").strip()
+    if not expected:
+        return
+    provided = request.headers.get("X-Internal-Token", "")
+    if not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(status_code=401, detail="Unauthorized.")
+
+
+def _dataset_updated_at() -> str | None:
+    try:
+        mtime = index_updater.DATASET_PATH.stat().st_mtime
+    except OSError:
+        return None
+    return datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat()
 
 
 def create_app(rag_service: RAGService | None = None) -> FastAPI:
@@ -88,17 +124,26 @@ def create_app(rag_service: RAGService | None = None) -> FastAPI:
         service: RAGService = request.app.state.rag_service
         retrieval = getattr(service, "retrieval_service", None)
         retriever = getattr(retrieval, "retriever", None)
+        generation = getattr(service, "generation_service", None)
+        provider = getattr(generation, "provider", None)
+        fallback = getattr(generation, "fallback_provider", None)
         chunks = getattr(retriever, "chunks", [])
         model = getattr(retriever, "model", None)
+        api_keys = getattr(provider, "api_keys", None)
         return {
             "status": "ok",
             "chunks": len(chunks),
             "embedding_model": getattr(model, "model_name", "unknown"),
             "reranker_enabled": bool(getattr(retrieval, "use_reranker", False)),
+            "llm_model": getattr(provider, "model", "unknown"),
+            "groq_keys_configured": len(api_keys) if api_keys is not None else 0,
+            "has_gemini_fallback": fallback is not None,
+            "dataset_updated_at": _dataset_updated_at(),
         }
 
     @application.post("/chat", response_model=ChatResponse)
     async def chat(payload: ChatRequest, request: Request):
+        _require_internal_token(request)
         service: RAGService = request.app.state.rag_service
         history = [msg.model_dump() for msg in payload.conversation_history]
 
@@ -123,6 +168,7 @@ def create_app(rag_service: RAGService | None = None) -> FastAPI:
 
     @application.post("/reload")
     async def reload_index(request: Request):
+        _require_internal_token(request)
         service: RAGService = request.app.state.rag_service
         try:
             await run_in_threadpool(service.reload)
@@ -141,4 +187,3 @@ def create_app(rag_service: RAGService | None = None) -> FastAPI:
 
 
 app = create_app()
-
