@@ -103,6 +103,7 @@ func main() {
 
 	if search := docsearch.Start(ctx); search != nil {
 		r.Method(http.MethodPost, "/api/v1/docs/search", search)
+		r.Method(http.MethodGet, "/api/v1/docs/search", search)
 	}
 
 	// Swagger Docs Endpoint (only mounted if EnableSwagger is true)

@@ -58,10 +58,12 @@ inference.
 4. From the host, verify `POST /api/v1/docs/search` with a bearer token and
    `{"query":"How do I install the Forke Mail CLI?"}`. Check that the answer
    cites the published CLI guide. Also test a question the docs cannot answer.
-5. Set `NEXT_PUBLIC_DOCS_SEARCH_ENABLED=true` in the marketing build
-   environment and redeploy. The button uses the same-origin proxy at
+5. Restart the marketing app after setting the shared server-only token.
+   The button checks backend index readiness and uses the same-origin proxy at
    `/api/docs/search`. Set `DOCS_SEARCH_BACKEND_URL` if the backend is not at
    `http://127.0.0.1:8080`. Existing local docs search stays available.
 
 To disable the feature, remove the marketing build flag and set
 `DOCS_SEARCH_ENABLED=false` on the Go backend.
+
+For model failover, set `DOCS_SEARCH_CHAT_MODELS` to a space-separated list of model IDs permitted by the AWS identity. The first available model answers.
