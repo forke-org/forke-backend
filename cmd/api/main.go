@@ -35,6 +35,7 @@ import (
 	_ "github.com/forke/forke-backend/docs"
 	"github.com/forke/forke-backend/internal/config"
 	"github.com/forke/forke-backend/internal/database"
+	"github.com/forke/forke-backend/internal/docsearch"
 	"github.com/forke/forke-backend/internal/handlers"
 	"github.com/forke/forke-backend/internal/middleware"
 	"github.com/forke/forke-backend/internal/queue"
@@ -99,6 +100,10 @@ func main() {
 	r.Get("/api/v1/health", handlers.HealthCheck)
 	r.With(middleware.RequireInternalToken(cfg.InternalAPIToken)).Get("/system/telemetry", handlers.SystemTelemetry)
 	r.With(middleware.RequireInternalToken(cfg.InternalAPIToken)).Get("/api/v1/system/telemetry", handlers.SystemTelemetry)
+
+	if search := docsearch.Start(ctx); search != nil {
+		r.Method(http.MethodPost, "/api/v1/docs/search", search)
+	}
 
 	// Swagger Docs Endpoint (only mounted if EnableSwagger is true)
 	if cfg.EnableSwagger {
@@ -194,6 +199,7 @@ func main() {
 	<-quit
 
 	log.Println("Shutting down Forke Backend gracefully...")
+	cancel()
 	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer shutdownCancel()
 
