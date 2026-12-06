@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -22,8 +23,21 @@ import (
 const corpusURL = "https://www.forke.space/helper-rag.txt"
 
 type answerProvider interface {
-	answer(context.Context, string, []Chunk) (modelAnswer, error)
+	answer(context.Context, question, []Chunk) (modelAnswer, error)
 }
+
+type turn struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type question struct {
+	Query   string `json:"query"`
+	History []turn `json:"history"`
+	Page    string `json:"page"`
+}
+
+var pagePattern = regexp.MustCompile(`^[a-z0-9/-]{0,120}$`)
 
 type endpoint struct {
 	index     *Index
@@ -35,8 +49,18 @@ type endpoint struct {
 }
 
 type citation struct {
-	Title string `json:"title"`
-	URL   string `json:"url"`
+	Title     string `json:"title"`
+	SourceURL string `json:"source_url"`
+	Heading   string `json:"heading"`
+	Number    int    `json:"number"`
+}
+
+type chatResponse struct {
+	Status        string     `json:"status"`
+	Answer        string     `json:"answer"`
+	Clarification string     `json:"clarification_question"`
+	Citations     []citation `json:"citations"`
+	FollowUps     []string   `json:"follow_ups,omitempty"`
 }
 
 func env(key, fallback string) string {
@@ -57,6 +81,7 @@ func Start(ctx context.Context) http.Handler {
 		log.Print("docs search disabled: configure DOCS_SEARCH_TOKEN")
 		return nil
 	}
+	e := &endpoint{token: token, budget: rate.NewLimiter(rate.Every(2*time.Second), 4), inFlight: make(chan struct{}, 3), sustained: rate.NewLimiter(rate.Every(time.Minute), 20)}
 	cfg, err := awsconfig.LoadDefaultConfig(ctx, awsconfig.WithRegion(env("DOCS_SEARCH_AWS_REGION", "us-east-1")))
 	if err != nil {
 		log.Printf("docs search AWS configuration failed: %v", err)
@@ -65,7 +90,7 @@ func Start(ctx context.Context) http.Handler {
 	provider := Bedrock{
 		Client:         bedrockruntime.NewFromConfig(cfg),
 		EmbeddingModel: "amazon.titan-embed-text-v2:0",
-		ChatModel:      env("DOCS_SEARCH_CHAT_MODEL", "amazon.nova-lite-v1:0"),
+		Chat:           newModelPool(strings.Fields(env("DOCS_SEARCH_CHAT_MODELS", env("DOCS_SEARCH_CHAT_MODEL", "amazon.nova-lite-v1:0")))),
 	}
 	index, err := NewIndex(corpusURL, env("DOCS_SEARCH_INDEX", "/var/lib/forke-backend/docs-search/index.json"),
 		cfg.Region+":"+provider.EmbeddingModel+":512:v1",
@@ -75,7 +100,8 @@ func Start(ctx context.Context) http.Handler {
 		return nil
 	}
 	go refreshLoop(ctx, index)
-	return &endpoint{index: index, model: provider, token: token, budget: rate.NewLimiter(rate.Every(2*time.Second), 4), inFlight: make(chan struct{}, 3), sustained: rate.NewLimiter(rate.Every(time.Minute), 20)}
+	e.index, e.model = index, provider
+	return e
 }
 
 func refreshLoop(ctx context.Context, index *Index) {
@@ -110,24 +136,33 @@ func (e *endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusUnauthorized, "unauthorized")
 		return
 	}
+	if r.Method == http.MethodGet {
+		write(http.StatusOK, map[string]bool{"ready": e.index.Ready()})
+		return
+	}
 	if !e.index.Ready() {
 		fail(http.StatusServiceUnavailable, "search_unavailable")
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 8192)
-	var input struct {
-		Query string `json:"query"`
-	}
+	r.Body = http.MaxBytesReader(w, r.Body, 24576)
+	var input question
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&input); err != nil || !errors.Is(dec.Decode(new(any)), io.EOF) {
 		fail(http.StatusBadRequest, "invalid_query")
 		return
 	}
-	query := strings.TrimSpace(input.Query)
-	if utf8.RuneCountInString(query) < 3 || utf8.RuneCountInString(query) > 600 {
+	input.Query = strings.TrimSpace(input.Query)
+	query := input.Query
+	if utf8.RuneCountInString(query) < 2 || utf8.RuneCountInString(query) > 600 || len(input.History) > 8 || !pagePattern.MatchString(input.Page) {
 		fail(http.StatusBadRequest, "invalid_query")
 		return
+	}
+	for _, turn := range input.History {
+		if (turn.Role != "user" && turn.Role != "assistant") || len(strings.TrimSpace(turn.Content)) == 0 || utf8.RuneCountInString(turn.Content) > 2000 {
+			fail(http.StatusBadRequest, "invalid_query")
+			return
+		}
 	}
 	select {
 	case e.inFlight <- struct{}{}:
@@ -140,37 +175,47 @@ func (e *endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusTooManyRequests, "search_busy")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 12*time.Second)
+	if isSmalltalk(query) {
+		reply := smalltalkReply(query)
+		write(http.StatusOK, chatResponse{Status: "answer", Answer: reply.Answer, Citations: []citation{}, FollowUps: reply.FollowUps})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 28*time.Second)
 	defer cancel()
-	docs, err := e.index.Find(ctx, query, 6)
+	retrievalQuery := contextualize(query, input.History)
+	docs, err := e.index.Find(ctx, retrievalQuery, 6)
 	if err != nil {
 		log.Printf("docs search retrieval failed: %v", err)
 		fail(http.StatusServiceUnavailable, "search_unavailable")
 		return
 	}
-	reply, err := e.model.answer(ctx, query, docs)
+	reply, err := e.model.answer(ctx, input, docs)
 	if err != nil {
 		log.Printf("docs search answer failed: %v", err)
 		fail(http.StatusServiceUnavailable, "search_unavailable")
 		return
 	}
 	citations := make([]citation, 0, len(docs))
-	seen := map[string]bool{}
+	seen := map[int]bool{}
 	for _, n := range reply.Citations {
 		if n < 1 || n > len(docs) {
 			continue
 		}
 		doc := docs[n-1]
-		if seen[doc.URL] {
+		if seen[n] {
 			continue
 		}
-		seen[doc.URL] = true
-		citations = append(citations, citation{doc.Title, doc.URL})
+		seen[n] = true
+		citations = append(citations, citation{Title: doc.Title, SourceURL: doc.URL, Number: n})
 	}
 	answer := strings.TrimSpace(reply.Answer)
-	if answer == "" || len(citations) == 0 {
-		write(http.StatusOK, map[string]any{"answer": "", "citations": []citation{}})
+	if clarify := strings.TrimSpace(reply.Clarification); answer == "" && clarify != "" {
+		write(http.StatusOK, chatResponse{Status: "clarify", Clarification: firstRunes(clarify, 300), Citations: []citation{}})
 		return
 	}
-	write(http.StatusOK, map[string]any{"answer": answer, "citations": citations})
+	if answer == "" || len(citations) == 0 {
+		write(http.StatusOK, chatResponse{Status: "abstain", Citations: []citation{}})
+		return
+	}
+	write(http.StatusOK, chatResponse{Status: "answer", Answer: answer, Citations: citations, FollowUps: reply.FollowUps})
 }

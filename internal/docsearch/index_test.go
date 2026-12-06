@@ -28,7 +28,7 @@ func (p *fakeProvider) Embed(context.Context, string) ([]float32, error) {
 	}
 	return []float32{1, 0}, nil
 }
-func (*fakeProvider) answer(context.Context, string, []Chunk) (modelAnswer, error) {
+func (*fakeProvider) answer(context.Context, question, []Chunk) (modelAnswer, error) {
 	return modelAnswer{Answer: "The Forke Mail CLI can send email.", Citations: []int{1, 99}}, nil
 }
 
