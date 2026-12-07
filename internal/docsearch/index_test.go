@@ -94,7 +94,7 @@ func TestSearchEndpoint(t *testing.T) {
 		Text: "Install the Forke Mail CLI", Vector: []float32{1, 0},
 	}}})
 	handler := &endpoint{
-		index: index, model: p, token: "test-token", inFlight: make(chan struct{}, 1),
+		index: index, assistant: fakeResponder{}, cache: newAnswerCache(), token: "test-token", inFlight: make(chan struct{}, 1),
 		budget: rate.NewLimiter(rate.Inf, 1), sustained: rate.NewLimiter(rate.Inf, 1),
 	}
 	for _, tc := range []struct {
@@ -113,13 +113,40 @@ func TestSearchEndpoint(t *testing.T) {
 			t.Errorf("got %d, want %d: %s", recorder.Code, tc.status, recorder.Body)
 		}
 		if tc.status == http.StatusOK {
-			var result struct {
-				Answer    string
-				Citations []citation
-			}
-			if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil || len(result.Citations) != 1 || result.Answer == "" {
+			var result chatResponse
+			if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil || len(result.Citations) != 1 || len(result.Blocks) != 1 || len(result.ID) != 24 {
 				t.Fatalf("invalid cited answer: %s", recorder.Body)
 			}
 		}
+	}
+}
+
+type fakeResponder struct{}
+
+func (fakeResponder) run(_ context.Context, _ question, progress func(string)) (agentReply, error) {
+	progress("Searching the docs")
+	return agentReply{Status: "answer", Text: "Install it with brew.", Blocks: []block{{Type: "markdown", Text: "Install it with brew."}},
+		Citations: []citation{{Title: "CLI", SourceURL: "https://www.forke.space/docs/agents/cli", Number: 1}}}, nil
+}
+
+func TestSearchEndpointStreams(t *testing.T) {
+	index := &Index{provider: &fakeProvider{}}
+	index.current.Store(&snapshot{ETag: `"1"`, Chunks: []Chunk{{Title: "CLI", URL: "https://www.forke.space/docs/agents/cli", Text: "x", Vector: []float32{1, 0}}}})
+	handler := &endpoint{index: index, assistant: fakeResponder{}, cache: newAnswerCache(), token: "test-token", inFlight: make(chan struct{}, 1),
+		budget: rate.NewLimiter(rate.Inf, 1), sustained: rate.NewLimiter(rate.Inf, 1)}
+	ask := func() []string {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/docs/search", strings.NewReader(`{"query":"Install the CLI"}`))
+		req.Header.Set("Authorization", "Bearer test-token")
+		req.Header.Set("Accept", "application/x-ndjson")
+		handler.ServeHTTP(rec, req)
+		return strings.Split(strings.TrimSpace(rec.Body.String()), "\n")
+	}
+	lines := ask()
+	if len(lines) != 2 || !strings.Contains(lines[0], `"type":"progress"`) || !strings.Contains(lines[1], `"type":"answer"`) {
+		t.Fatalf("stream = %q", lines)
+	}
+	if again := ask(); len(again) != 1 || !strings.Contains(again[0], `"type":"answer"`) {
+		t.Fatalf("second ask should come from the cache with no progress: %q", again)
 	}
 }

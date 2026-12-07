@@ -3,7 +3,9 @@ package docsearch
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -24,10 +26,6 @@ import (
 
 const corpusURL = "https://www.forke.space/helper-rag.txt"
 
-type answerProvider interface {
-	answer(context.Context, question, []Chunk) (modelAnswer, error)
-}
-
 type turn struct {
 	Role    string `json:"role"`
 	Content string `json:"content"`
@@ -43,7 +41,8 @@ var pagePattern = regexp.MustCompile(`^[a-z0-9/-]{0,120}$`)
 
 type endpoint struct {
 	index     *Index
-	model     answerProvider
+	assistant responder
+	cache     *answerCache
 	token     string
 	budget    *rate.Limiter
 	inFlight  chan struct{}
@@ -59,8 +58,10 @@ type citation struct {
 }
 
 type chatResponse struct {
+	ID            string     `json:"id,omitempty"`
 	Status        string     `json:"status"`
 	Answer        string     `json:"answer"`
+	Blocks        []block    `json:"blocks,omitempty"`
 	Clarification string     `json:"clarification_question"`
 	Citations     []citation `json:"citations"`
 	FollowUps     []string   `json:"follow_ups,omitempty"`
@@ -106,7 +107,14 @@ func Start(ctx context.Context, pool *pgxpool.Pool) http.Handler {
 	e.stats = newStore(ctx, pool)
 	go refreshLoop(ctx, index, e.stats, provider.Chat.models)
 	go e.stats.planLoop(ctx, freetier.NewFromConfig(cfg))
-	e.index, e.model = index, provider
+	e.index, e.cache = index, newAnswerCache()
+	e.assistant = &agent{
+		client:  provider.Client,
+		chat:    provider.Chat,
+		rewrite: env("DOCS_SEARCH_REWRITE_MODEL", "amazon.nova-micro-v1:0"),
+		index:   index,
+		live:    newLiveData(&http.Client{Timeout: 10 * time.Second}),
+	}
 	return e
 }
 
@@ -185,88 +193,125 @@ func (e *endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	began := time.Now()
-	track := func(status string, reply modelAnswer, citations []citation) {
+	track := func(status string, reply modelAnswer, citations []citation, key string, cached bool) {
 		sources := make([]string, 0, len(citations))
 		for _, c := range citations {
 			sources = append(sources, c.SourceURL)
 		}
 		e.stats.record(event{status: status, model: reply.Model, inTokens: reply.InputTokens, outTokens: reply.OutputTokens,
-			latency: time.Since(began), question: query, page: input.Page, sources: sources, turns: len(input.History)})
+			latency: time.Since(began), question: query, page: input.Page, sources: sources, turns: len(input.History), key: key, cached: cached})
 	}
-	if isStatusQuestion(query) {
-		reply := statusReply()
-		track("status", modelAnswer{}, nil)
-		write(http.StatusOK, chatResponse{Status: "answer", Answer: reply.Answer, Citations: []citation{}, FollowUps: reply.FollowUps})
-		return
+	key := newEventKey()
+	stream := strings.Contains(r.Header.Get("Accept"), "application/x-ndjson")
+	flusher, _ := w.(http.Flusher)
+	if stream {
+		w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
+		w.Header().Set("X-Accel-Buffering", "no")
+		w.WriteHeader(http.StatusOK)
 	}
-	if isSmalltalk(query) {
-		reply := smalltalkReply(query)
-		track("smalltalk", modelAnswer{}, nil)
-		write(http.StatusOK, chatResponse{Status: "answer", Answer: reply.Answer, Citations: []citation{}, FollowUps: reply.FollowUps})
-		return
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 28*time.Second)
-	defer cancel()
-	retrievalQuery := contextualize(query, input.History)
-	docs, err := e.index.Find(ctx, retrievalQuery, 6)
-	if err == nil {
-		if snap := e.index.current.Load(); snap != nil {
-			docs = withPage(query, input.Page, docs, snap.Chunks)
+	emit := func(v any) {
+		_ = json.NewEncoder(w).Encode(v)
+		if flusher != nil {
+			flusher.Flush()
 		}
 	}
-	if err != nil {
-		log.Printf("docs search retrieval failed: %v", err)
-		track("error", modelAnswer{}, nil)
-		fail(http.StatusServiceUnavailable, "search_unavailable")
+	// send writes the final response: one JSON object, or the last line of a stream.
+	send := func(resp chatResponse) {
+		resp.ID = key
+		if resp.Citations == nil {
+			resp.Citations = []citation{}
+		}
+		if stream {
+			emit(struct {
+				Type string `json:"type"`
+				chatResponse
+			}{"answer", resp})
+			return
+		}
+		write(http.StatusOK, resp)
+	}
+	failWith := func(status int, message string) {
+		if stream {
+			emit(map[string]string{"type": "error", "error": message})
+			return
+		}
+		fail(status, message)
+	}
+	progress := func(text string) {
+		if stream {
+			emit(map[string]string{"type": "progress", "text": text})
+		}
+	}
+
+	if isSmalltalk(query) {
+		reply := smalltalkReply(query)
+		track("smalltalk", modelAnswer{}, nil, key, false)
+		send(chatResponse{Status: "answer", Answer: reply.Answer, Blocks: []block{{Type: "markdown", Text: reply.Answer}}, FollowUps: reply.FollowUps})
 		return
 	}
-	reply, err := e.model.answer(ctx, input, docs)
+	etag := ""
+	if snap := e.index.current.Load(); snap != nil {
+		etag = snap.ETag
+	}
+	ckey := cacheKey(input)
+	if hit, ok := e.cache.get(ckey, etag); ok {
+		track(hit.Status, modelAnswer{}, hit.Citations, key, true)
+		send(hit)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
+	defer cancel()
+	reply, err := e.assistant.run(ctx, input, progress)
+	usage := modelAnswer{Model: reply.Model, InputTokens: reply.InputTokens, OutputTokens: reply.OutputTokens}
 	if err != nil {
 		log.Printf("docs search answer failed: %v", err)
-		track("error", reply, nil)
-		fail(http.StatusServiceUnavailable, "search_unavailable")
+		track("error", usage, nil, key, false)
+		failWith(http.StatusServiceUnavailable, "search_unavailable")
 		return
 	}
 	log.Printf("docs search answered with %s: %d input tokens, %d output tokens", reply.Model, reply.InputTokens, reply.OutputTokens)
-	// Only sources the model quoted word for word count, and an answer naming an API path that
-	// no source mentions is dropped: the model may not fill gaps from its own memory.
-	proven := verifiedSources(reply.Evidence, docs)
-	citations := make([]citation, 0, len(docs))
-	seenURL := map[string]bool{}
-	for _, n := range reply.Citations {
-		if n < 1 || n > len(docs) || !proven[n] {
-			continue
+	resp := chatResponse{Status: reply.Status, Answer: reply.Text, Blocks: reply.Blocks, Clarification: reply.Clarification, Citations: reply.Citations, FollowUps: reply.FollowUps}
+	if resp.Status != "answer" {
+		resp.Blocks, resp.Answer, resp.Citations = nil, "", nil
+	}
+	track(resp.Status, usage, resp.Citations, key, false)
+	e.cache.put(ckey, etag, resp)
+	send(resp)
+}
+
+// responder answers a question; the agent in production, a fake in tests.
+type responder interface {
+	run(context.Context, question, func(string)) (agentReply, error)
+}
+
+func newEventKey() string {
+	b := make([]byte, 12)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}
+
+// FeedbackHandler records a reader's thumbs up or down on an answer.
+func (e *endpoint) FeedbackHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+e.token)) != 1 {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
 		}
-		doc := docs[n-1]
-		if seenURL[doc.URL] {
-			continue
+		var in struct {
+			ID      string `json:"id"`
+			Helpful bool   `json:"helpful"`
 		}
-		seenURL[doc.URL] = true
-		citations = append(citations, citation{Title: doc.Title, SourceURL: doc.URL, Number: n})
-	}
-	if len(citations) == 0 {
-		for n := range proven {
-			if doc := docs[n-1]; !seenURL[doc.URL] {
-				seenURL[doc.URL] = true
-				citations = append(citations, citation{Title: doc.Title, SourceURL: doc.URL, Number: n})
-			}
+		r.Body = http.MaxBytesReader(w, r.Body, 1024)
+		if err := json.NewDecoder(r.Body).Decode(&in); err != nil || len(in.ID) != 24 {
+			http.Error(w, "invalid", http.StatusBadRequest)
+			return
 		}
-	}
-	if invented := inventedPaths(reply.Answer, docs); len(invented) > 0 {
-		log.Printf("docs search dropped an answer naming unknown paths %v", invented)
-		citations = citations[:0]
-	}
-	answer := strings.TrimSpace(reply.Answer)
-	if clarify := strings.TrimSpace(reply.Clarification); answer == "" && clarify != "" {
-		track("clarify", reply, nil)
-		write(http.StatusOK, chatResponse{Status: "clarify", Clarification: firstRunes(clarify, 300), Citations: []citation{}})
-		return
-	}
-	if answer == "" || len(citations) == 0 {
-		track("abstain", reply, nil)
-		write(http.StatusOK, chatResponse{Status: "abstain", Citations: []citation{}})
-		return
-	}
-	track("answer", reply, citations)
-	write(http.StatusOK, chatResponse{Status: "answer", Answer: answer, Citations: citations, FollowUps: reply.FollowUps})
+		value := -1
+		if in.Helpful {
+			value = 1
+		}
+		e.stats.feedback(r.Context(), in.ID, value)
+		w.WriteHeader(http.StatusNoContent)
+	})
 }

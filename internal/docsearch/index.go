@@ -234,3 +234,41 @@ func compare(a, b float64) int {
 	}
 	return 0
 }
+
+// pageChunks returns a page's chunks in reading order.
+func (i *Index) pageChunks(url string) []Chunk {
+	s := i.current.Load()
+	if s == nil {
+		return nil
+	}
+	var out []Chunk
+	for _, c := range s.Chunks {
+		if c.URL == url {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+type pageRef struct{ Title, URL string }
+
+// pages lists every page whose URL starts with prefix (all pages for an empty prefix).
+func (i *Index) pages(prefix string) []pageRef {
+	s := i.current.Load()
+	if s == nil {
+		return nil
+	}
+	seen := map[string]bool{}
+	var out []pageRef
+	for _, c := range s.Chunks {
+		if seen[c.URL] || (prefix != "" && !strings.HasPrefix(c.URL, prefix)) {
+			continue
+		}
+		seen[c.URL] = true
+		out = append(out, pageRef{c.Title, c.URL})
+	}
+	if len(out) > 120 {
+		out = out[:120]
+	}
+	return out
+}
