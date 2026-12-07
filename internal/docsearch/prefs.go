@@ -104,11 +104,13 @@ func (p prefs) clean() prefs {
 }
 
 var (
-	codeIntent    = regexp.MustCompile(`(?i)\b(code|example|snippet|sample|integrat\w*|backend|sdk|library|in my (app|site|project|server)|from my (app|site|project|server)|connect forke mail to)\b`)
-	setupIntent   = regexp.MustCompile(`(?i)^\W*(how (do|can|should) i |help me |i want to |let'?s )?(set( it)? up|setup|get started|start|begin|onboard)\b\W*$`)
-	productWords  = regexp.MustCompile(`(?i)\b(mail|email|forke|cli|terminal|claude|chatgpt|cursor|mcp|agent|task|bounty|bounties|domain|api)\b`)
-	planIntent    = regexp.MustCompile(`(?i)\b((which|what|best|right|cheapest) plan|plan (should|for me|do i need|to (pick|choose|get))|recommend\w* (a |me a )?plan)\b`)
-	hasNumber     = regexp.MustCompile(`\d`)
+	codeIntent   = regexp.MustCompile(`(?i)\b(code|example|snippet|sample|integrat\w*|backend|sdk|library|in my (app|site|project|server)|from my (app|site|project|server)|connect forke mail to)\b`)
+	setupIntent  = regexp.MustCompile(`(?i)^\W*(how (do|can|should) i |help me |i want to |let'?s )?(set( it)? up|setup|get started|start|begin|onboard)\b\W*$`)
+	productWords = regexp.MustCompile(`(?i)\b(mail|email|forke|cli|terminal|claude|chatgpt|cursor|mcp|agent|task|bounty|bounties|domain|api)\b`)
+	planIntent   = regexp.MustCompile(`(?i)\b((which|what|best|right|cheapest) plan|plan (should|for me|do i need|to (pick|choose|get))|recommend\w* (a |me a )?plan)\b`)
+	hasNumber    = regexp.MustCompile(`\d`)
+	// connecting an AI app or editor is about MCP, not a backend language
+	aiAppWords    = regexp.MustCompile(`(?i)\b(mcp|claude|chatgpt|cursor|vs ?code|windsurf|copilot|ai app|agent|editor|connector)\b`)
 	paymentIntent = regexp.MustCompile(`(?i)^\W*(how (do|does|will) (i|payment|payments|paying|money) (get paid|work|pay)|how (does|do) (payment|payments|paying) work|how (do|does) money work)\b`)
 	roleWords     = regexp.MustCompile(`(?i)\b(developer|dev|founder|owner|post(ing)? (a )?task|claim|bounty|escrow|upi|payout)\b`)
 )
@@ -129,7 +131,7 @@ func askFirst(q question) (string, []option) {
 	context := text + "\n" + historyText(q.History)
 	p := q.Prefs
 
-	if codeIntent.MatchString(text) && languageIn(context) == "" && p.Language == "" {
+	if codeIntent.MatchString(text) && !aiAppWords.MatchString(text) && languageIn(context) == "" && p.Language == "" {
 		var opts []option
 		for _, l := range languages[:6] {
 			opts = append(opts, option{Label: l.Label, Query: fmt.Sprintf("%s (using %s)", strings.TrimRight(text, "?. "), l.Label), Pref: &prefPair{"language", l.ID}})

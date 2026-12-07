@@ -54,6 +54,11 @@ func (c *answerCache) put(key, etag string, resp chatResponse) {
 	if c == nil || key == "" || resp.Status != "answer" {
 		return
 	}
+	for _, b := range resp.Blocks {
+		if b.Type == "status" || b.Type == "dns_check" {
+			return // live readings go stale; ask again each time
+		}
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if etag != c.etag {
