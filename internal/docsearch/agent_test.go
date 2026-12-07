@@ -168,3 +168,17 @@ func TestDedupeBlocks(t *testing.T) {
 		t.Fatalf("%d blocks", len(got))
 	}
 }
+
+func TestCustomPlansShowAsCustom(t *testing.T) {
+	plans := []plan{{ID: "pro", Name: "Team", SelfServe: true, Paid: true, MonthlyEmails: 60000, MaxContacts: 15000, MonthlyUSDCents: 1500}, {ID: "enterprise", Name: "Enterprise", Paid: true}}
+	cards := planCards(plans, "USD", "monthly")
+	if cards[1].Price != "Custom" || cards[1].Emails != "Custom volume" {
+		t.Fatalf("%+v", cards[1])
+	}
+	if p, _, ok := recommend(plans, 1000, 0, "USD"); !ok || p.ID != "pro" {
+		t.Fatal("recommended a custom plan")
+	}
+	if len(costChart(plans, "USD", 100000)) != 1 || strings.Contains(pricingText(plans), "0 emails") {
+		t.Fatal("custom plan charted or priced at zero")
+	}
+}

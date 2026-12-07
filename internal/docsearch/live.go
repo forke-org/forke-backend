@@ -181,6 +181,10 @@ func pricingText(plans []plan) string {
 	var b strings.Builder
 	b.WriteString("Forke Mail plans (live from mail.forke.space). One allowance covers transactional email and broadcasts.\n")
 	for _, p := range plans {
+		if !p.SelfServe {
+			fmt.Fprintf(&b, "- %s: custom volume, limits and price, by talking to the team at support@forke.space.\n", p.Name)
+			continue
+		}
 		fmt.Fprintf(&b, "- %s: %s emails a month", p.Name, groupDigits(p.MonthlyEmails))
 		if p.DailyLimit > 0 {
 			fmt.Fprintf(&b, " (%s a day)", groupDigits(p.DailyLimit))
@@ -219,6 +223,11 @@ func planCards(plans []plan, currency, cycle string) []planCard {
 	}
 	out := make([]planCard, 0, len(plans))
 	for _, p := range plans {
+		if !p.SelfServe {
+			out = append(out, planCard{ID: p.ID, Name: p.Name, Price: "Custom", Period: "talk to us", Emails: "Custom volume",
+				Highlights: []string{"Volume, limits and retention set for you", "Dedicated IPs and onboarding help", "Write to support@forke.space"}})
+			continue
+		}
 		price := "Free"
 		per := "forever"
 		if p.Paid {
@@ -249,7 +258,7 @@ func recommend(plans []plan, emails, contacts int, currency string) (plan, int, 
 	var best plan
 	bestCost, found := 0, false
 	for _, p := range plans {
-		if contacts > p.MaxContacts {
+		if !p.SelfServe || contacts > p.MaxContacts {
 			continue
 		}
 		cost := p.price(currency, "monthly")
@@ -279,6 +288,9 @@ func costChart(plans []plan, currency string, maxEmails int) []chartSeries {
 	step := maxEmails / 20
 	var out []chartSeries
 	for _, p := range plans {
+		if !p.SelfServe {
+			continue
+		}
 		s := chartSeries{Name: p.Name}
 		for v := 0; v <= maxEmails; v += step {
 			if v > p.MonthlyEmails && (!p.OverageAllowed || v > p.MonthlyEmails*6/5) {
