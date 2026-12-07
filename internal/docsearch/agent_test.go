@@ -144,10 +144,27 @@ func TestAttachMissingCode(t *testing.T) {
 	if !wantsEndpoint.MatchString("What fields does the send endpoint accept?") {
 		t.Fatal("wantsEndpoint")
 	}
-	src := []source{{Title: "Send with Node.js", URL: "https://www.forke.space/docs/mail/send-with-nodejs", Text: "Intro\n```ts\nconst a = 1\n```\nMore\n```bash\nnpm i\n```"}}
-	reply := agentReply{query: "show me the node code", Blocks: []block{{Type: "markdown", Text: "x"}}, Citations: []citation{{SourceURL: src[0].URL}}}
-	(&agent{}).attachMissing(context.Background(), &reply, src)
-	if len(reply.Blocks) != 3 || reply.Blocks[1].Code != "const a = 1" || reply.Blocks[2].Language != "bash" {
+	idx := &Index{}
+	idx.current.Store(&snapshot{Chunks: []Chunk{
+		{URL: "https://www.forke.space/docs/mail/send-with-nodejs", Text: "Intro\n```ts\nconst a = 1\nconst b = 2\n```\n### Next step\nMore words here that overlap"},
+		{URL: "https://www.forke.space/docs/mail/send-with-nodejs", Text: "More words here that overlap\n```bash\nnpm i forke\n```\nend"},
+	}})
+	reply := agentReply{query: "show me the node code", Blocks: []block{{Type: "markdown", Text: "x"}}, Citations: []citation{{SourceURL: "https://www.forke.space/docs/mail/send-with-nodejs", Title: "Node"}}}
+	(&agent{index: idx}).attachMissing(context.Background(), &reply, nil)
+	if len(reply.Blocks) != 3 || reply.Blocks[1].Code != "const a = 1\nconst b = 2" || reply.Blocks[2].Code != "npm i forke" {
 		t.Fatalf("%+v", reply.Blocks)
+	}
+	// text that starts inside a code block yields a block with no language, which is never attached
+	for _, got := range codeBlocks("const x = 1\n```\n### Heading\nprose\n```js\nreal()\n```") {
+		if got.Lang != "" && strings.Contains(got.Code, "Heading") {
+			t.Fatalf("prose taken as %s code: %q", got.Lang, got.Code)
+		}
+	}
+}
+
+func TestDedupeBlocks(t *testing.T) {
+	got := dedupeBlocks([]block{{Type: "pricing", Currency: "USD"}, {Type: "markdown", Text: "a"}, {Type: "pricing", Currency: "USD"}, {Type: "pricing", Currency: "USD", Title: "Best fit"}, {Type: "markdown", Text: "a"}})
+	if len(got) != 3 {
+		t.Fatalf("%d blocks", len(got))
 	}
 }

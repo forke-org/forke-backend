@@ -650,6 +650,9 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 			case "pricing":
 				reply.Blocks = append(reply.Blocks, block{Type: "pricing", Plans: planCards(plans, cur, cycle), Currency: cur, Cycle: cycle})
 			case "plan_recommendation":
+				if b.Emails <= 0 {
+					continue // a recommendation needs a volume
+				}
 				if p, cost, ok := recommend(plans, b.Emails, b.Contacts, cur); ok {
 					card := planCards([]plan{p}, cur, "monthly")[0]
 					card.Price, card.Period = money(cur, cost), "a month in total"
@@ -717,6 +720,7 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 		reply.Blocks, reply.Citations, reply.Text = nil, nil, ""
 	}
 	a.attachMissing(ctx, &reply, sources)
+	reply.Blocks = dedupeBlocks(reply.Blocks)
 	if os.Getenv("DOCS_SEARCH_DEBUG") == "1" {
 		log.Printf("docs search finish: %d blocks, %d citations, hits %v, live %v, text %q", len(reply.Blocks), len(reply.Citations), hits, live, firstRunes(reply.Text, 200))
 	}
@@ -738,6 +742,15 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 // withLiveCards adds the card for each live tool the model consulted but didn't put in its answer:
 // pricing for get_pricing and recommend_plan, the endpoint for get_endpoint, status for get_status.
 func withLiveCards(fin finalInput, used map[string]map[string]any) finalInput {
+	// a recommendation card the model asked for without a number takes the volume it looked up
+	if args, ok := used["recommend_plan"]; ok {
+		n, _ := args["monthly_emails"].(float64)
+		for i := range fin.Blocks {
+			if fin.Blocks[i].Type == "plan_recommendation" && fin.Blocks[i].Emails <= 0 {
+				fin.Blocks[i].Emails = int(n)
+			}
+		}
+	}
 	has := map[string]bool{}
 	for _, b := range fin.Blocks {
 		has[b.Type] = true
@@ -848,7 +861,6 @@ func normalizeFinal(args map[string]any) map[string]any {
 var (
 	wantsCode     = regexp.MustCompile(`(?i)\b(code|example|snippet|sample|step by step|code by code|how (do|can) i (send|connect|integrate|use)|node|python|php|ruby|java|golang|rust|curl|express|next\.?js|django|laravel|rails|\.net)\b`)
 	wantsEndpoint = regexp.MustCompile(`(?i)\b(endpoint|fields?|param(eter)?s?|request body|payload|accepts?)\b`)
-	fencedCode    = regexp.MustCompile("(?s)```([\\w+-]*)\\n(.*?)\\n```")
 )
 
 // attachMissing adds what the reader clearly asked for when the model left it out, always copied
@@ -861,22 +873,20 @@ func (a *agent) attachMissing(ctx context.Context, reply *agentReply, sources []
 	for _, b := range reply.Blocks {
 		has[b.Type] = true
 	}
-	if !has["code"] && wantsCode.MatchString(reply.query) {
-		added := 0
+	if !has["code"] && wantsCode.MatchString(reply.query) && a.index != nil {
 		for _, c := range reply.Citations {
-			for _, src := range sources {
-				if src.URL != c.SourceURL {
+			added := 0
+			for _, sample := range codeBlocks(a.index.pageText(c.SourceURL)) {
+				// real code has a language tag and no markdown headings
+				if sample.Lang == "" || sample.Lang == "text" || len(sample.Code) > 3000 || strings.Contains("\n"+sample.Code, "\n## ") || strings.Contains("\n"+sample.Code, "\n### ") {
 					continue
 				}
-				for _, m := range fencedCode.FindAllStringSubmatch(src.Text, -1) {
-					code := strings.TrimSpace(m[2])
-					if code == "" || len(code) > 3000 || added == 3 {
-						continue
-					}
-					reply.Blocks = append(reply.Blocks, block{Type: "code", Language: strings.ToLower(m[1]), Code: code, Title: src.Title})
-					added++
+				title := c.Title
+				if sample.File != "" {
+					title = sample.File
 				}
-				if added > 0 {
+				reply.Blocks = append(reply.Blocks, block{Type: "code", Language: strings.ToLower(sample.Lang), Code: sample.Code, Title: title})
+				if added++; added == 3 {
 					break
 				}
 			}
@@ -893,4 +903,34 @@ func (a *agent) attachMissing(ctx context.Context, reply *agentReply, sources []
 			}
 		}
 	}
+}
+
+// dedupeBlocks keeps one copy of each server-built card (the model and the server can both ask for it)
+// and drops repeated identical text.
+func dedupeBlocks(blocks []block) []block {
+	seen := map[string]bool{}
+	out := blocks[:0]
+	for _, b := range blocks {
+		var key string
+		switch b.Type {
+		case "pricing":
+			key = "pricing|" + b.Title + "|" + b.Currency + "|" + b.Cycle
+		case "chart", "status":
+			key = b.Type
+		case "endpoint":
+			if b.Endpoint != nil {
+				key = "endpoint|" + b.Endpoint.Method + " " + b.Endpoint.Path
+			}
+		case "markdown", "callout":
+			key = b.Type + "|" + b.Text
+		case "code":
+			key = "code|" + b.Code
+		}
+		if key != "" && seen[key] {
+			continue
+		}
+		seen[key] = true
+		out = append(out, b)
+	}
+	return out
 }

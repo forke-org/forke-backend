@@ -272,3 +272,60 @@ func (i *Index) pages(prefix string) []pageRef {
 	}
 	return out
 }
+
+// pageText rebuilds a page from its overlapping chunks, in order, so code fences can be read from the top.
+func (i *Index) pageText(url string) string {
+	chunks := i.pageChunks(url)
+	if len(chunks) == 0 {
+		return ""
+	}
+	text := chunks[0].Text
+	for _, c := range chunks[1:] {
+		// chunks overlap by a few hundred characters; find where this one's start sits in the text so far
+		probe := c.Text
+		if len(probe) > 80 {
+			probe = probe[:80]
+		}
+		tail := text
+		if len(tail) > 1200 {
+			tail = tail[len(tail)-1200:]
+		}
+		if at := strings.Index(tail, probe); at >= 0 {
+			text = text[:len(text)-len(tail)+at] + c.Text
+		} else {
+			text += "\n" + c.Text
+		}
+	}
+	return text
+}
+
+type codeSample struct{ Lang, Code, File string }
+
+// codeBlocks returns a page's fenced code blocks in order, reading fences from the top so an opening
+// fence is never paired with the wrong closing one.
+func codeBlocks(text string) []codeSample {
+	var out []codeSample
+	var cur []string
+	lang, in := "", false
+	for _, line := range strings.Split(text, "\n") {
+		t := strings.TrimSpace(line)
+		if strings.HasPrefix(t, "```") {
+			if !in {
+				in, lang, cur = true, strings.TrimSpace(strings.TrimPrefix(t, "```")), nil
+				continue
+			}
+			in = false
+			code := strings.TrimSpace(strings.Join(cur, "\n"))
+			if code != "" {
+				// a fence can name a file after the language ("```bash .env"); keep just the language
+				name, file, _ := strings.Cut(strings.TrimSpace(lang), " ")
+				out = append(out, codeSample{Lang: name, Code: code, File: strings.TrimSpace(file)})
+			}
+			continue
+		}
+		if in {
+			cur = append(cur, line)
+		}
+	}
+	return out
+}
