@@ -570,3 +570,37 @@ func num(v any) float64 {
 	f, _ := v.(float64)
 	return f
 }
+
+// planRaw is one plan's numbers for the panel's volume slider (prices in cents or paise).
+type planRaw struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Emails   int    `json:"emails"`
+	Contacts int    `json:"contacts"`
+	USDMonth int    `json:"usd_month"`
+	INRMonth int    `json:"inr_month"`
+	USDExtra int    `json:"usd_extra"`
+	INRExtra int    `json:"inr_extra"`
+	ExtraOK  bool   `json:"extra_ok"`
+	Custom   bool   `json:"custom,omitempty"`
+}
+
+func rawPlans(plans []plan) []planRaw {
+	out := make([]planRaw, 0, len(plans))
+	for _, p := range plans {
+		out = append(out, planRaw{ID: p.ID, Name: p.Name, Emails: p.MonthlyEmails, Contacts: p.MaxContacts, USDMonth: p.MonthlyUSDCents, INRMonth: p.MonthlyINRPaise,
+			USDExtra: p.OverageUSDCents, INRExtra: p.OverageINRPaise, ExtraOK: p.OverageAllowed, Custom: p.custom()})
+	}
+	return out
+}
+
+// planVariants is every currency and billing cycle, keyed "USD-monthly", so switching needs no new question.
+func planVariants(plans []plan) map[string][]planCard {
+	out := map[string][]planCard{}
+	for _, cur := range []string{"USD", "INR"} {
+		for _, cycle := range []string{"monthly", "yearly"} {
+			out[cur+"-"+cycle] = planCards(plans, cur, cycle)
+		}
+	}
+	return out
+}

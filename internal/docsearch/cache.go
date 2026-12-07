@@ -29,7 +29,8 @@ func cacheKey(q question) string {
 	if len(q.History) > 0 {
 		return ""
 	}
-	return strings.Join(strings.Fields(strings.ToLower(strings.Trim(q.Query, " ?!."))), " ") + "|" + q.Page
+	// answers differ by currency and language, so each choice gets its own entry
+	return strings.Join(strings.Fields(strings.ToLower(strings.Trim(q.Query, " ?!."))), " ") + "|" + q.Page + "|" + currencyFor(q) + "|" + cycleFor(q) + "|" + q.Prefs.Language + "|" + q.Prefs.Product + "|" + q.Prefs.Role
 }
 
 func (c *answerCache) get(key, etag string) (chatResponse, bool) {

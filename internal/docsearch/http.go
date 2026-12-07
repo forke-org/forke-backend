@@ -35,6 +35,8 @@ type question struct {
 	Query   string `json:"query"`
 	History []turn `json:"history"`
 	Page    string `json:"page"`
+	Prefs   prefs  `json:"prefs"`
+	Country string `json:"-"` // two-letter code from the edge, used only to pick a currency
 }
 
 var pagePattern = regexp.MustCompile(`^[a-z0-9/-]{0,120}$`)
@@ -63,6 +65,7 @@ type chatResponse struct {
 	Answer        string     `json:"answer"`
 	Blocks        []block    `json:"blocks,omitempty"`
 	Clarification string     `json:"clarification_question"`
+	Options       []option   `json:"options,omitempty"`
 	Citations     []citation `json:"citations"`
 	FollowUps     []string   `json:"follow_ups,omitempty"`
 }
@@ -243,6 +246,16 @@ func (e *endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	input.Prefs = input.Prefs.clean()
+	if c := strings.ToUpper(strings.TrimSpace(r.Header.Get("X-Forke-Country"))); len(c) == 2 {
+		input.Country = c
+	}
+	// Questions whose answer depends on something the reader hasn't said get options first: no model call.
+	if ask, opts := askFirst(input); ask != "" {
+		track("clarify", modelAnswer{Model: "rules"}, nil, key, false)
+		send(chatResponse{Status: "clarify", Clarification: ask, Options: opts})
+		return
+	}
 	if isSmalltalk(query) {
 		reply := smalltalkReply(query)
 		track("smalltalk", modelAnswer{}, nil, key, false)
@@ -270,7 +283,7 @@ func (e *endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	log.Printf("docs search answered with %s: %d input tokens, %d output tokens", reply.Model, reply.InputTokens, reply.OutputTokens)
-	resp := chatResponse{Status: reply.Status, Answer: reply.Text, Blocks: reply.Blocks, Clarification: reply.Clarification, Citations: reply.Citations, FollowUps: reply.FollowUps}
+	resp := chatResponse{Status: reply.Status, Answer: reply.Text, Blocks: reply.Blocks, Clarification: reply.Clarification, Options: reply.Options, Citations: reply.Citations, FollowUps: reply.FollowUps}
 	if resp.Status != "answer" {
 		resp.Blocks, resp.Answer, resp.Citations = nil, "", nil
 	}
@@ -313,5 +326,36 @@ func (e *endpoint) FeedbackHandler() http.Handler {
 		}
 		e.stats.feedback(r.Context(), in.ID, value)
 		w.WriteHeader(http.StatusNoContent)
+	})
+}
+
+// SamplesHandler returns a language guide's code examples, so the panel can switch an answer's code to
+// another language without asking the model again.
+func (e *endpoint) SamplesHandler() http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+e.token)) != 1 {
+			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+			return
+		}
+		l, ok := languageByID(r.URL.Query().Get("lang"))
+		if !ok || !e.index.Ready() {
+			http.Error(w, `{"error":"unknown"}`, http.StatusNotFound)
+			return
+		}
+		page := "https://www.forke.space/docs/mail/send-with-" + l.ID
+		type sample struct {
+			Language string `json:"language"`
+			Code     string `json:"code"`
+			Title    string `json:"title,omitempty"`
+		}
+		var out []sample
+		for _, s := range codeBlocks(e.index.pageText(page)) {
+			if s.Lang != "" && s.Lang != "text" {
+				out = append(out, sample{Language: s.Lang, Code: s.Code, Title: s.File})
+			}
+		}
+		w.Header().Set("Cache-Control", "public, max-age=600")
+		_ = json.NewEncoder(w).Encode(map[string]any{"language": l.ID, "label": l.Label, "page": page, "samples": out})
 	})
 }

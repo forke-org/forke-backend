@@ -55,6 +55,14 @@ type block struct {
 	Links    []citation        `json:"links,omitempty"`
 	Currency string            `json:"currency,omitempty"`
 	Cycle    string            `json:"cycle,omitempty"`
+	// pricing: every currency and cycle so the panel can switch without asking again, and raw plan
+	// numbers for the volume slider
+	Variants map[string][]planCard `json:"variants,omitempty"`
+	Raw      []planRaw             `json:"raw,omitempty"`
+	Emails   int                   `json:"emails,omitempty"`
+	// code copied from a language guide: which guide and which of its examples, so other languages can be offered
+	Guide string `json:"guide,omitempty"`
+	Index int    `json:"index,omitempty"`
 }
 
 type step struct {
@@ -87,10 +95,13 @@ type finalInput struct {
 	Evidence      []evidence `json:"evidence"`
 	FollowUps     []string   `json:"follow_ups"`
 	Clarification string     `json:"clarification_question"`
+	Options       []string   `json:"options"`
 }
 
 type agentReply struct {
-	query         string // the reader's question, for the server's own additions
+	query         string   // the reader's question, for the server's own additions
+	q             question // the whole request: preferences and country pick currency and language
+	Options       []option
 	Status        string
 	Blocks        []block
 	Text          string // all prose, for logs, the cache and evaluation
@@ -128,7 +139,7 @@ How to answer (final_answer blocks):
 - For API questions about fields or parameters, call get_endpoint and add an endpoint block.
 - Markdown may use **bold**, inline code, lists and [title](url) links with URLs from tool results. Put [n] after sentences, using the source numbers tools gave.
 - evidence: 1 to 4 sentences copied word for word from tool results, each with its source number. Answers without exact quotes are discarded.
-- follow_ups: up to 3 short questions these docs can answer. If the question is too vague, return no blocks and one clarification_question.`
+- follow_ups: up to 3 short next steps phrased as questions these docs can answer. If the answer really depends on something the reader hasn't said, return no blocks, one short clarification_question and 2 to 4 short options (the likely answers, a few words each).`
 
 func inputSchema(v map[string]any) types.ToolInputSchema {
 	return &types.ToolInputSchemaMemberJson{Value: document.NewLazyDocument(v)}
@@ -177,6 +188,7 @@ var agentTools = []types.Tool{
 		"evidence":               map[string]any{"type": "array", "items": obj(map[string]any{"source": intT, "quote": strT})},
 		"follow_ups":             strsT,
 		"clarification_question": strT,
+		"options":                strsT,
 	}, "blocks")),
 }
 
@@ -212,6 +224,7 @@ func (a *agent) run(ctx context.Context, q question, progress func(string)) (age
 	if q.Page != "" {
 		fmt.Fprintf(&intro, "The reader is on https://www.forke.space/docs/%s\n", q.Page)
 	}
+	intro.WriteString(prefsNote(q))
 	fmt.Fprintf(&intro, "Question: %s\n\nsearch_docs(%q) found:%s", q.Query, searchQuery, addSources(first))
 
 	messages := []types.Message{{Role: types.ConversationRoleUser, Content: []types.ContentBlock{&types.ContentBlockMemberText{Value: intro.String()}}}}
@@ -254,7 +267,7 @@ func (a *agent) run(ctx context.Context, q question, progress func(string)) (age
 						log.Printf("docs search source [%d] %s: %s", i+1, src.URL, firstRunes(strings.ReplaceAll(src.Text, "\n", " "), 300))
 					}
 				}
-				reply.query = q.Query
+				reply.query, reply.q = q.Query, q
 				return a.finish(ctx, reply, withLiveCards(fin, used), sources), nil
 			}
 			progress(progressLine(name, args))
@@ -572,6 +585,27 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 	}
 	var prose []string
 	live := false
+	// a plan answer for a volume the reader named gets the best-fit card (with its slider) even when the model only listed the plans
+	if n := volumeIn(reply.q.Query); n > 0 {
+		at, hasPick := -1, false
+		for i := range fin.Blocks {
+			b := &fin.Blocks[i]
+			if b.Type == "pricing" && at < 0 {
+				at = i
+			}
+			if b.Type == "plan_recommendation" {
+				if b.Emails <= 0 {
+					b.Emails = n // the volume the reader gave, not one the model left out
+				}
+				hasPick = true
+			}
+		}
+		if at >= 0 && !hasPick {
+			var pick finalInput
+			_ = json.Unmarshal([]byte(fmt.Sprintf(`{"blocks":[{"type":"plan_recommendation","monthly_emails":%d}]}`, n)), &pick)
+			fin.Blocks = append(fin.Blocks[:at:at], append(pick.Blocks, fin.Blocks[at:]...)...)
+		}
+	}
 	for _, b := range fin.Blocks {
 		switch b.Type {
 		case "markdown", "callout":
@@ -642,13 +676,11 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 			if err != nil {
 				continue
 			}
-			cur, cycle := normCurrency(b.Currency), "monthly"
-			if b.Cycle == "yearly" {
-				cycle = "yearly"
-			}
+			// the reader's currency and cycle (asked for, saved, or from their country), not the model's guess
+			cur, cycle := currencyFor(reply.q), cycleFor(reply.q)
 			switch b.Type {
 			case "pricing":
-				reply.Blocks = append(reply.Blocks, block{Type: "pricing", Plans: planCards(plans, cur, cycle), Currency: cur, Cycle: cycle})
+				reply.Blocks = append(reply.Blocks, block{Type: "pricing", Plans: planCards(plans, cur, cycle), Currency: cur, Cycle: cycle, Variants: planVariants(plans), Raw: rawPlans(plans)})
 			case "plan_recommendation":
 				if b.Emails <= 0 {
 					continue // a recommendation needs a volume
@@ -656,7 +688,7 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 				if p, cost, ok := recommend(plans, b.Emails, b.Contacts, cur); ok {
 					card := planCards([]plan{p}, cur, "monthly")[0]
 					card.Price, card.Period = money(cur, cost), "a month in total"
-					reply.Blocks = append(reply.Blocks, block{Type: "pricing", Plans: []planCard{card}, Currency: cur, Title: fmt.Sprintf("Best fit for %s emails a month", groupDigits(b.Emails))})
+					reply.Blocks = append(reply.Blocks, block{Type: "pricing", Plans: []planCard{card}, Currency: cur, Title: fmt.Sprintf("Best fit for %s emails a month", groupDigits(b.Emails)), Emails: b.Emails, Raw: rawPlans(plans)})
 				}
 			case "cost_chart":
 				reply.Blocks = append(reply.Blocks, block{Type: "chart", Title: "Monthly cost by volume", Series: costChart(plans, cur, b.Emails), XLabel: "Emails a month", YLabel: "Cost (" + cur + ")", Currency: cur})
@@ -721,6 +753,7 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 	}
 	a.attachMissing(ctx, &reply, sources)
 	reply.Blocks = dedupeBlocks(reply.Blocks)
+	a.tagGuides(reply.Blocks)
 	if os.Getenv("DOCS_SEARCH_DEBUG") == "1" {
 		log.Printf("docs search finish: %d blocks, %d citations, hits %v, live %v, text %q", len(reply.Blocks), len(reply.Citations), hits, live, firstRunes(reply.Text, 200))
 	}
@@ -733,6 +766,11 @@ func (a *agent) finish(ctx context.Context, reply agentReply, fin finalInput, so
 		reply.Status = "answer"
 	case strings.TrimSpace(fin.Clarification) != "":
 		reply.Status, reply.Clarification, reply.Blocks = "clarify", firstRunes(strings.TrimSpace(fin.Clarification), 300), nil
+		for _, o := range fin.Options {
+			if o = strings.TrimSpace(o); o != "" && len(reply.Options) < 4 {
+				reply.Options = append(reply.Options, option{Label: firstRunes(o, 60), Query: firstRunes(o, 200)})
+			}
+		}
 	default:
 		reply.Status, reply.Blocks, reply.Citations = "abstain", nil, nil
 	}
@@ -845,15 +883,26 @@ func normalizeFinal(args map[string]any) map[string]any {
 					}
 				}
 			}
-			for _, k := range []string{"follow_ups", "urls", "columns"} {
+			for _, k := range []string{"urls", "columns"} {
 				if _, ok := m[k].([]any); !ok {
 					delete(m, k)
 				}
 			}
 		}
 	}
-	if _, ok := args["follow_ups"].([]any); !ok {
-		delete(args, "follow_ups")
+	for _, k := range []string{"follow_ups", "options"} {
+		list, ok := args[k].([]any)
+		if !ok {
+			delete(args, k)
+			continue
+		}
+		var out []any
+		for _, v := range list {
+			if str, ok := v.(string); ok {
+				out = append(out, str)
+			}
+		}
+		args[k] = out
 	}
 	return args
 }
@@ -933,4 +982,32 @@ func dedupeBlocks(blocks []block) []block {
 		out = append(out, b)
 	}
 	return out
+}
+
+// tagGuides marks code that comes from a language guide (/docs/mail/send-with-<id>) with the guide and
+// which of its examples it is, so the panel can show the same example in another language.
+func (a *agent) tagGuides(blocks []block) {
+	if a.index == nil {
+		return
+	}
+	var guides map[string][]codeSample
+	for i := range blocks {
+		if blocks[i].Type != "code" {
+			continue
+		}
+		if guides == nil {
+			guides = map[string][]codeSample{}
+			for _, l := range languages {
+				guides[l.ID] = codeBlocks(a.index.pageText("https://www.forke.space/docs/mail/send-with-" + l.ID))
+			}
+		}
+		want := normalizeText(blocks[i].Code)
+		for id, samples := range guides {
+			for n, sample := range samples {
+				if normalizeText(sample.Code) == want {
+					blocks[i].Guide, blocks[i].Index = id, n
+				}
+			}
+		}
+	}
 }
