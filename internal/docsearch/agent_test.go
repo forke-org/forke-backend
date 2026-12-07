@@ -178,7 +178,7 @@ func TestCustomPlansShowAsCustom(t *testing.T) {
 	if p, _, ok := recommend(plans, 1000, 0, "USD"); !ok || p.ID != "pro" {
 		t.Fatal("recommended a custom plan")
 	}
-	if len(costChart(plans, "USD", 100000)) != 1 || strings.Contains(pricingText(plans), "0 emails") {
+	if len(costChart(plans, "USD", 100000)) != 1 || !strings.Contains(pricingText(plans), "Enterprise: custom") {
 		t.Fatal("custom plan charted or priced at zero")
 	}
 }
