@@ -109,6 +109,9 @@ func main() {
 	if search := docsearch.Start(ctx, pool); search != nil {
 		r.Method(http.MethodPost, "/api/v1/docs/search", search)
 		r.Method(http.MethodGet, "/api/v1/docs/search", search)
+		if fb, ok := search.(interface{ FeedbackHandler() http.Handler }); ok {
+			r.Method(http.MethodPost, "/api/v1/docs/feedback", fb.FeedbackHandler())
+		}
 	}
 
 	// Swagger Docs Endpoint (only mounted if EnableSwagger is true)

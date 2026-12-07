@@ -47,7 +47,11 @@ CREATE TABLE IF NOT EXISTS docs_search_state (
 	plan_error        TEXT NOT NULL DEFAULT '',
 	updated_at        TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-INSERT INTO docs_search_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING;`
+INSERT INTO docs_search_state (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+ALTER TABLE docs_search_events ADD COLUMN IF NOT EXISTS event_key TEXT NOT NULL DEFAULT '';
+ALTER TABLE docs_search_events ADD COLUMN IF NOT EXISTS feedback SMALLINT NOT NULL DEFAULT 0;
+ALTER TABLE docs_search_events ADD COLUMN IF NOT EXISTS cached BOOLEAN NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS docs_search_events_event_key ON docs_search_events (event_key) WHERE event_key <> '';`
 
 type event struct {
 	at                  time.Time
@@ -57,6 +61,8 @@ type event struct {
 	question, page      string
 	sources             []string
 	turns               int
+	key                 string // returned to the reader so a thumbs up or down can find this row
+	cached              bool
 }
 
 // store records questions and status for the admin page. A nil store, or one whose
@@ -111,9 +117,9 @@ func (s *store) writeLoop(ctx context.Context) {
 		case e := <-s.events:
 			write, cancel := context.WithTimeout(ctx, 5*time.Second)
 			_, err := s.pool.Exec(write, `INSERT INTO docs_search_events
-				(created_at, status, model, input_tokens, output_tokens, latency_ms, question, page, sources, turns)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-				e.at, e.status, e.model, e.inTokens, e.outTokens, int(e.latency.Milliseconds()), e.question, e.page, e.sources, e.turns)
+				(created_at, status, model, input_tokens, output_tokens, latency_ms, question, page, sources, turns, event_key, cached)
+				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+				e.at, e.status, e.model, e.inTokens, e.outTokens, int(e.latency.Milliseconds()), e.question, e.page, e.sources, e.turns, e.key, e.cached)
 			cancel()
 			if err != nil {
 				log.Printf("docs search event not recorded: %v", err)
@@ -193,4 +199,23 @@ func joinModels(models []string) string {
 		out += m
 	}
 	return out
+}
+
+// feedback stores a reader's thumbs up (1) or down (-1) on an answer. Writes can arrive before
+// the event row lands (it is written in the background), so it retries briefly.
+func (s *store) feedback(ctx context.Context, key string, value int) {
+	if s == nil || key == "" {
+		return
+	}
+	go func() {
+		for attempt := 0; attempt < 5; attempt++ {
+			c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			tag, err := s.pool.Exec(c, `UPDATE docs_search_events SET feedback = $1 WHERE event_key = $2`, value, key)
+			cancel()
+			if err == nil && tag.RowsAffected() > 0 {
+				return
+			}
+			time.Sleep(time.Second)
+		}
+	}()
 }
