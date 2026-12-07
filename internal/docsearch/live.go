@@ -169,6 +169,9 @@ func (p plan) price(currency, cycle string) int {
 	}
 }
 
+// custom plans (Enterprise) have no self-serve allowance or price; they are arranged with the team.
+func (p plan) custom() bool { return !p.SelfServe && p.MonthlyEmails == 0 }
+
 func (p plan) overage(currency string) int {
 	if currency == "INR" {
 		return p.OverageINRPaise
@@ -181,6 +184,10 @@ func pricingText(plans []plan) string {
 	var b strings.Builder
 	b.WriteString("Forke Mail plans (live from mail.forke.space). One allowance covers transactional email and broadcasts.\n")
 	for _, p := range plans {
+		if p.custom() {
+			fmt.Fprintf(&b, "- %s: custom volume, limits and price, by talking to the team at support@forke.space.\n", p.Name)
+			continue
+		}
 		fmt.Fprintf(&b, "- %s: %s emails a month", p.Name, groupDigits(p.MonthlyEmails))
 		if p.DailyLimit > 0 {
 			fmt.Fprintf(&b, " (%s a day)", groupDigits(p.DailyLimit))
@@ -219,6 +226,11 @@ func planCards(plans []plan, currency, cycle string) []planCard {
 	}
 	out := make([]planCard, 0, len(plans))
 	for _, p := range plans {
+		if p.custom() {
+			out = append(out, planCard{ID: p.ID, Name: p.Name, Price: "Custom", Period: "talk to us", Emails: "Custom volume",
+				Highlights: []string{"Volume, limits and retention set for you", "Dedicated IPs and onboarding help", "Write to support@forke.space"}})
+			continue
+		}
 		price := "Free"
 		per := "forever"
 		if p.Paid {
@@ -249,7 +261,7 @@ func recommend(plans []plan, emails, contacts int, currency string) (plan, int, 
 	var best plan
 	bestCost, found := 0, false
 	for _, p := range plans {
-		if contacts > p.MaxContacts {
+		if p.custom() || contacts > p.MaxContacts {
 			continue
 		}
 		cost := p.price(currency, "monthly")
@@ -279,6 +291,9 @@ func costChart(plans []plan, currency string, maxEmails int) []chartSeries {
 	step := maxEmails / 20
 	var out []chartSeries
 	for _, p := range plans {
+		if p.custom() {
+			continue
+		}
 		s := chartSeries{Name: p.Name}
 		for v := 0; v <= maxEmails; v += step {
 			if v > p.MonthlyEmails && (!p.OverageAllowed || v > p.MonthlyEmails*6/5) {
@@ -554,4 +569,38 @@ func (d *liveData) statusNow(ctx context.Context) ([]componentStatus, error) {
 func num(v any) float64 {
 	f, _ := v.(float64)
 	return f
+}
+
+// planRaw is one plan's numbers for the panel's volume slider (prices in cents or paise).
+type planRaw struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Emails   int    `json:"emails"`
+	Contacts int    `json:"contacts"`
+	USDMonth int    `json:"usd_month"`
+	INRMonth int    `json:"inr_month"`
+	USDExtra int    `json:"usd_extra"`
+	INRExtra int    `json:"inr_extra"`
+	ExtraOK  bool   `json:"extra_ok"`
+	Custom   bool   `json:"custom,omitempty"`
+}
+
+func rawPlans(plans []plan) []planRaw {
+	out := make([]planRaw, 0, len(plans))
+	for _, p := range plans {
+		out = append(out, planRaw{ID: p.ID, Name: p.Name, Emails: p.MonthlyEmails, Contacts: p.MaxContacts, USDMonth: p.MonthlyUSDCents, INRMonth: p.MonthlyINRPaise,
+			USDExtra: p.OverageUSDCents, INRExtra: p.OverageINRPaise, ExtraOK: p.OverageAllowed, Custom: p.custom()})
+	}
+	return out
+}
+
+// planVariants is every currency and billing cycle, keyed "USD-monthly", so switching needs no new question.
+func planVariants(plans []plan) map[string][]planCard {
+	out := map[string][]planCard{}
+	for _, cur := range []string{"USD", "INR"} {
+		for _, cycle := range []string{"monthly", "yearly"} {
+			out[cur+"-"+cycle] = planCards(plans, cur, cycle)
+		}
+	}
+	return out
 }
