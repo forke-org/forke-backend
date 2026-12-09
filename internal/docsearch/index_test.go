@@ -14,7 +14,7 @@ import (
 	"golang.org/x/time/rate"
 )
 
-const corpusFixture = "# Forke public knowledge corpus\n\n### Mail\n- URL: https://www.forke.space/docs/forke-mail\n\nUse the CLI to send email.\n\n---\n\n## More details\n\nKeep this section.\n\n---\n\n## 4. Engineering Articles\n\n### News\n- URL: https://www.forke.space/blogs/news\n\nNew feature.\n\n---\n\n## Public product pages and policies\n\nSource: https://www.forke.space/privacy\nType: public page\n\n# Privacy\n\nPublic policy.\n"
+const corpusFixture = "# Forke public knowledge corpus\n\n### Mail\n- URL: https://www.forke.space/docs/forke\n\nUse the CLI to send email.\n\n---\n\n## More details\n\nKeep this section.\n\n---\n\n## 4. Engineering Articles\n\n### News\n- URL: https://www.forke.space/blogs/news\n\nNew feature.\n\n---\n\n## Public product pages and policies\n\nSource: https://www.forke.space/privacy\nType: public page\n\n# Privacy\n\nPublic policy.\n"
 
 type fakeProvider struct {
 	fail  bool
@@ -29,7 +29,7 @@ func (p *fakeProvider) Embed(context.Context, string) ([]float32, error) {
 	return []float32{1, 0}, nil
 }
 func (*fakeProvider) answer(context.Context, question, []Chunk) (modelAnswer, error) {
-	return modelAnswer{Answer: "The Forke Mail CLI can send email.", Citations: []int{1, 99}, Evidence: []evidence{{Source: 1, Quote: "Install the Forke Mail CLI"}}}, nil
+	return modelAnswer{Answer: "The Forke CLI can send email.", Citations: []int{1, 99}, Evidence: []evidence{{Source: 1, Quote: "Install the Forke CLI"}}}, nil
 }
 
 func TestParseCorpus(t *testing.T) {
@@ -90,8 +90,8 @@ func TestSearchEndpoint(t *testing.T) {
 	p := &fakeProvider{}
 	index := &Index{provider: p}
 	index.current.Store(&snapshot{Chunks: []Chunk{{
-		Title: "Forke Mail CLI", URL: "https://www.forke.space/docs/forke-mail-cli",
-		Text: "Install the Forke Mail CLI", Vector: []float32{1, 0},
+		Title: "Forke CLI", URL: "https://www.forke.space/docs/forke/branches",
+		Text: "Install the Forke CLI", Vector: []float32{1, 0},
 	}}})
 	handler := &endpoint{
 		index: index, assistant: fakeResponder{}, cache: newAnswerCache(), token: "test-token", inFlight: make(chan struct{}, 1),

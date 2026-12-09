@@ -33,7 +33,7 @@ func TestStoreRecordsEventsAndState(t *testing.T) {
 		t.Fatal("schema setup is not repeatable")
 	}
 	s.record(event{status: "answer", model: "amazon.nova-lite-v1:0", inTokens: 4100, outTokens: 380, latency: 1200 * time.Millisecond,
-		question: "How do I verify a domain?", page: "mail/domains", sources: []string{"https://www.forke.space/docs/mail/domains"}, turns: 2})
+		question: "How do I verify a domain?", page: "forke/github", sources: []string{"https://www.forke.space/docs/forke/github"}, turns: 2})
 	s.record(event{status: "abstain", question: "What is the capital of Australia?"})
 	s.indexState(ctx, &snapshot{ETag: `"abc"`, Chunks: []Chunk{{URL: "a"}, {URL: "a"}, {URL: "b"}}}, []string{"m1", "m2"}, nil)
 	s.indexState(ctx, nil, nil, errors.New("corpus timed out"))

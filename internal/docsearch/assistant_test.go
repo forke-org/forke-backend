@@ -32,7 +32,7 @@ func TestContextualize(t *testing.T) {
 	if got := contextualize("and for Business?", history); !strings.Contains(got, "Team plan") {
 		t.Errorf("short follow-up lost its topic: %q", got)
 	}
-	self := "How do I verify a domain for Forke Mail?"
+	self := "How do I verify a domain for Forke?"
 	if got := contextualize(self, history); got != self {
 		t.Errorf("self-contained question changed: %q", got)
 	}
@@ -74,8 +74,8 @@ func TestDecodeAnswer(t *testing.T) {
 
 func TestGroundingChecks(t *testing.T) {
 	docs := []Chunk{
-		{Title: "Webhooks", URL: "https://www.forke.space/docs/mail/webhooks", Text: "Every webhook carries a **Webhook-Signature** header.\nVerify it with your signing secret. Send with `POST /api/transactional`."},
-		{Title: "Domains", URL: "https://www.forke.space/docs/mail/domains", Text: "Add the DKIM records at your DNS provider."},
+		{Title: "Webhooks", URL: "https://www.forke.space/docs/forke/escrow", Text: "Every webhook carries a **Webhook-Signature** header.\nVerify it with your signing secret. Send with `POST /api/transactional`."},
+		{Title: "Domains", URL: "https://www.forke.space/docs/forke/github", Text: "Add the DKIM records at your DNS provider."},
 	}
 	got := verifiedSources([]evidence{
 		{Source: 1, Quote: "Every webhook carries a Webhook-Signature header."}, // markdown stripped, still matches
@@ -92,7 +92,7 @@ func TestGroundingChecks(t *testing.T) {
 	if bad := inventedPaths("Send with POST /api/transactional.", docs); len(bad) != 0 {
 		t.Fatalf("documented path flagged: %v", bad)
 	}
-	for _, q := range []string{"Is Forke Mail down right now?", "Is there an outage?", "what is the current status of forke"} {
+	for _, q := range []string{"Is Forke down right now?", "Is there an outage?", "what is the current status of forke"} {
 		if !isStatusQuestion(q) {
 			t.Errorf("%q should go to the status page", q)
 		}
@@ -102,11 +102,11 @@ func TestGroundingChecks(t *testing.T) {
 			t.Errorf("%q is a docs question", q)
 		}
 	}
-	all := append(docs, Chunk{Title: "Pagination", URL: "https://www.forke.space/docs/mail/api/pagination", Text: "Use cursors."})
-	if out := withPage("Summarise this page", "mail/domains", all[2:], all); out[0].URL != docs[1].URL {
+	all := append(docs, Chunk{Title: "Pagination", URL: "https://www.forke.space/docs/forke/feed", Text: "Use cursors."})
+	if out := withPage("Summarise this page", "forke/github", all[2:], all); out[0].URL != docs[1].URL {
 		t.Fatalf("current page not first: %v", out[0].URL)
 	}
-	if out := withPage("How do cursors work?", "mail/domains", all[2:], all); out[0].URL != all[2].URL {
+	if out := withPage("How do cursors work?", "forke/github", all[2:], all); out[0].URL != all[2].URL {
 		t.Fatal("page added to an unrelated question")
 	}
 }
