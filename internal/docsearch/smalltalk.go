@@ -27,16 +27,16 @@ func isSmalltalk(query string) bool {
 
 func smalltalkReply(query string) modelAnswer {
 	lower := strings.ToLower(query)
-	answer := "Hi! I answer questions about Forke and Forke Mail from the published docs, and link the pages I used. Ask me how to do something, what a limit is, or how a feature works."
+	answer := "Hi! I answer questions about Forke from the published docs, and link the pages I used. Ask me how to do something, what a limit is, or how a feature works."
 	switch {
 	case strings.Contains(lower, "thank") || lower == "ty" || lower == "thx":
-		answer = "Happy to help. Ask me anything else about Forke or Forke Mail."
+		answer = "Happy to help. Ask me anything else about Forke."
 	case strings.HasPrefix(lower, "bye") || strings.HasPrefix(lower, "goodbye") || strings.HasPrefix(lower, "see you"):
 		answer = "Bye! The docs are here whenever you need them."
 	}
 	return modelAnswer{Answer: answer, FollowUps: []string{
-		"How do I send my first email with Forke Mail?",
+		"How do I claim my first task?",
 		"How do I claim a task on Forke?",
-		"How do I connect my AI app to Forke Mail?",
+		"How does escrow work for founders?",
 	}}
 }

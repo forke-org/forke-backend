@@ -112,9 +112,6 @@ func main() {
 		if fb, ok := search.(interface{ FeedbackHandler() http.Handler }); ok {
 			r.Method(http.MethodPost, "/api/v1/docs/feedback", fb.FeedbackHandler())
 		}
-		if sp, ok := search.(interface{ SamplesHandler() http.Handler }); ok {
-			r.Method(http.MethodGet, "/api/v1/docs/sample", sp.SamplesHandler())
-		}
 	}
 
 	// Swagger Docs Endpoint (only mounted if EnableSwagger is true)

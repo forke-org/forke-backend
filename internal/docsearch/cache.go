@@ -30,7 +30,7 @@ func cacheKey(q question) string {
 		return ""
 	}
 	// answers differ by currency and language, so each choice gets its own entry
-	return strings.Join(strings.Fields(strings.ToLower(strings.Trim(q.Query, " ?!."))), " ") + "|" + q.Page + "|" + currencyFor(q) + "|" + cycleFor(q) + "|" + q.Prefs.Language + "|" + q.Prefs.Product + "|" + q.Prefs.Role
+	return strings.Join(strings.Fields(strings.ToLower(strings.Trim(q.Query, " ?!."))), " ") + "|" + q.Page + "|" + currencyFor(q) + "|" + cycleFor(q) + "|" + q.Prefs.Product + "|" + q.Prefs.Role
 }
 
 func (c *answerCache) get(key, etag string) (chatResponse, bool) {
@@ -55,7 +55,7 @@ func (c *answerCache) put(key, etag string, resp chatResponse) {
 		return
 	}
 	for _, b := range resp.Blocks {
-		if b.Type == "status" || b.Type == "dns_check" {
+		if b.Type == "status" {
 			return // live readings go stale; ask again each time
 		}
 	}

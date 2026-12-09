@@ -328,34 +328,3 @@ func (e *endpoint) FeedbackHandler() http.Handler {
 		w.WriteHeader(http.StatusNoContent)
 	})
 }
-
-// SamplesHandler returns a language guide's code examples, so the panel can switch an answer's code to
-// another language without asking the model again.
-func (e *endpoint) SamplesHandler() http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+e.token)) != 1 {
-			http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
-			return
-		}
-		l, ok := languageByID(r.URL.Query().Get("lang"))
-		if !ok || !e.index.Ready() {
-			http.Error(w, `{"error":"unknown"}`, http.StatusNotFound)
-			return
-		}
-		page := "https://www.forke.space/docs/mail/send-with-" + l.ID
-		type sample struct {
-			Language string `json:"language"`
-			Code     string `json:"code"`
-			Title    string `json:"title,omitempty"`
-		}
-		var out []sample
-		for _, s := range codeBlocks(e.index.pageText(page)) {
-			if s.Lang != "" && s.Lang != "text" {
-				out = append(out, sample{Language: s.Lang, Code: s.Code, Title: s.File})
-			}
-		}
-		w.Header().Set("Cache-Control", "public, max-age=600")
-		_ = json.NewEncoder(w).Encode(map[string]any{"language": l.ID, "label": l.Label, "page": page, "samples": out})
-	})
-}

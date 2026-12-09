@@ -73,8 +73,8 @@ func isStatusQuestion(query string) bool { return statusQuestion.MatchString(que
 
 func statusReply() modelAnswer {
 	return modelAnswer{
-		Answer:    "I can't see live service health from the docs. Check [status.forke.space](https://status.forke.space) for the current status of Forke and Forke Mail, including any ongoing incidents.",
-		FollowUps: []string{"How do I get notified about incidents?", "What does Forke Mail do when a send fails?"},
+		Answer:    "I can't see live service health from the docs. Check [status.forke.space](https://status.forke.space) for the current status of Forke, including any ongoing incidents.",
+		FollowUps: []string{"How do I get notified about incidents?", "Where do I see past incidents?"},
 	}
 }
 

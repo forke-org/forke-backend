@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -27,65 +26,20 @@ type routePlan struct {
 	Steps []routeStep `json:"tools"`
 }
 
-const routePrompt = `You route questions for the Forke docs assistant. Forke is a marketplace for paid coding tasks; Forke Mail is its email API. Reply with JSON only:
+const routePrompt = `You route questions for the Forke docs assistant. Forke is a marketplace for paid coding tasks. Reply with JSON only:
 {"search_query":"<standalone search query, under 15 words>","tools":[{"tool":"<name>","args":{...}}]}
 
 Tools (pick 0 to 3, only ones that clearly help):
-- open_page {"page":"mail/domains"} a whole guide, when the reader wants code, a language guide or step by step. Pages: mail/quickstart, mail/send-with-<nodejs|python|php|go|ruby|curl|nextjs>, mail/domains, mail/api-keys, mail/webhooks, mail/templates, mail/troubleshooting, mail/test-mode, agents/quickstart, agents/claude-code, agents/cursor, agents/chatgpt, agents/cli, forke/claiming, forke/payouts, forke/escrow, forke/posting-tasks
-- get_pricing {"currency":"INR|USD"} prices, plans, limits
-- recommend_plan {"monthly_emails":N} when a volume is given
-- get_endpoint {"method":"POST","path":"/api/...","query":"words"} API fields, parameters, responses
+- open_page {"page":"forke/claiming"} a whole guide, when the reader wants step by step. Pages: forke/quickstart-developers, forke/quickstart-founders, forke/claiming, forke/submitting, forke/review-pipeline, forke/payouts, forke/escrow, forke/posting-tasks
 - get_status {} outages, "is it down"
-- check_domain {"domain":"example.com"} when the reader names their own domain and asks about DNS, SPF, DMARC or verification
-- explain_error {"code":"from_domain_not_verified"} when the question contains an error code or HTTP error
 
 Search always runs; don't list search_docs. Use the conversation to resolve "it", "that" and follow-ups.`
 
-var allowedRoute = map[string]bool{"open_page": true, "get_pricing": true, "recommend_plan": true, "get_endpoint": true, "get_status": true, "check_domain": true, "explain_error": true}
+var allowedRoute = map[string]bool{"open_page": true, "get_status": true}
 
-// rules that need no model: an error code or a named domain picks its tool outright
-var (
-	errorCode   = regexp.MustCompile(`\b[a-z]+(?:_[a-z]+){1,5}\b`)
-	domainName  = regexp.MustCompile(`(?i)\b((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})\b`)
-	dnsIntent   = regexp.MustCompile(`(?i)\b(dns|spf|dkim|dmarc|mx|verif\w*|records?|check my domain|domain (isn't|is not|not) (working|verifying|verified))\b`)
-	knownErrors = map[string]bool{}
-)
-
-func init() {
-	for _, c := range []string{"invalid_api_key", "missing_api_key", "insufficient_scope", "not_found", "invalid_to", "invalid_from_address", "invalid_subject", "missing_body", "from_domain_not_verified", "recipient_suppressed", "idempotency_key_reused", "workspace_sending_paused", "trial_quota_exceeded", "daily_limit_reached", "monthly_limit_reached", "rate_limited", "internal_error", "validation_error", "invalid_request"} {
-		knownErrors[c] = true
-	}
-}
-
-// ruleSteps returns the tools the question settles by itself.
+// ruleSteps returns the tools the question settles by itself; none today.
 func ruleSteps(q string) []routeStep {
-	var steps []routeStep
-	for _, c := range errorCode.FindAllString(strings.ToLower(q), -1) {
-		if knownErrors[c] {
-			steps = append(steps, routeStep{Tool: "explain_error", Args: map[string]any{"code": c}})
-			break
-		}
-	}
-	if dnsIntent.MatchString(q) {
-		if d := ownDomain(q); d != "" {
-			steps = append(steps, routeStep{Tool: "check_domain", Args: map[string]any{"domain": d}})
-		}
-	}
-	return steps
-}
-
-// ownDomain finds a reader's domain in the question, skipping Forke's own and common examples.
-func ownDomain(q string) string {
-	for _, m := range domainName.FindAllString(q, -1) {
-		d := strings.ToLower(strings.TrimSuffix(m, "."))
-		if strings.HasSuffix(d, "forke.space") || strings.HasSuffix(d, "amazonses.com") || d == "example.com" || strings.HasSuffix(d, ".example.com") {
-			continue
-		}
-		if strings.Count(d, ".") >= 1 && !strings.ContainsAny(d, "_") {
-			return d
-		}
-	}
-	return ""
+	return nil
 }
 
 // route asks the decider for a plan. ok is false when it fails; the writer then works the old way.

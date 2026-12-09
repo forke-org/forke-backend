@@ -284,7 +284,7 @@ CREATE TABLE IF NOT EXISTS subscribers (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
 );
 
--- Subscriber lifecycle, mirrored from Forke Mail contact webhooks
+-- Subscriber lifecycle, mirrored from senvor contact webhooks
 ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active';
 ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS status_reason TEXT;
 ALTER TABLE subscribers ADD COLUMN IF NOT EXISTS status_changed_at TIMESTAMP WITH TIME ZONE;
@@ -298,8 +298,8 @@ END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS subscribers_email_lower_key ON subscribers (lower(email));
 CREATE INDEX IF NOT EXISTS subscribers_status_idx ON subscribers (status);
 
--- Forke Mail webhook deliveries already applied (replay protection)
-CREATE TABLE IF NOT EXISTS forke_mail_webhook_deliveries (
+-- senvor webhook deliveries already applied (replay protection)
+CREATE TABLE IF NOT EXISTS email_webhook_deliveries (
     delivery_id TEXT PRIMARY KEY,
     event_type TEXT NOT NULL,
     received_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()

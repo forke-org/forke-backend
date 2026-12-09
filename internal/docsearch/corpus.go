@@ -25,7 +25,7 @@ type Chunk struct {
 func officialURL(raw string) bool {
 	u, err := url.Parse(raw)
 	return err == nil && u.Scheme == "https" && u.User == nil && slices.Contains(
-		[]string{"www.forke.space", "forke.space", "mail.forke.space", "status.forke.space"}, u.Host)
+		[]string{"www.forke.space", "forke.space", "status.forke.space"}, u.Host)
 }
 
 func ParseCorpus(text string) ([]Chunk, error) {

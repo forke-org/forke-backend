@@ -56,8 +56,8 @@ inference.
    returns `503` while it warms. Requests use a global rate and concurrency
    limit to constrain model usage.
 4. From the host, verify `POST /api/v1/docs/search` with a bearer token and
-   `{"query":"How do I install the Forke Mail CLI?"}`. Check that the answer
-   cites the published CLI guide. Also test a question the docs cannot answer.
+   `{"query":"How do I claim my first task?"}`. Check that the answer
+   cites the published claiming guide. Also test a question the docs cannot answer.
 5. Restart the marketing app after setting the shared server-only token.
    The button checks backend index readiness and uses the same-origin proxy at
    `/api/docs/search`. Set `DOCS_SEARCH_BACKEND_URL` if the backend is not at
